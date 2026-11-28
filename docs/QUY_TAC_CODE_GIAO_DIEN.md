@@ -44,3 +44,9 @@ Giai đoạn này mỗi thành viên hiện thực phần giao diện được c
 2. **File mới viết từ 27/11/2026** vẫn phải: có khối chú thích đầu file theo mẫu ở mục 1; màu/kích thước lấy từ `app_theme.dart`, không gõ thêm mã màu trực tiếp trong file.
 3. Khi gộp code vào app chính, **mọi màn hình phải đăng ký vào `lib/routes.dart` của main** và điều hướng qua route đã đăng ký; trong giai đoạn làm riêng trên nhánh cá nhân thì điều hướng trực tiếp tạm chấp nhận.
 4. ViewModel theo khung MVVM rút gọn của repo là khuyến khích cho màn hình mới; **không bắt buộc hồi tố** với code đã merge (model + service theo chức năng như hiện tại vẫn được chấp nhận).
+
+## Mục 8. Icon rank — chuẩn thống nhất (chốt 28/11/2026)
+
+1. File icon rank để ở `assets/icons/rank/`, tên dạng `rank_<tên không dấu>.png` (bộ icon T12: chuot, meo, cho, heo, ngua, gau, ho, sutu, voi, cavoi). Không đặt file icon rank ở thư mục khác.
+2. Màn hình lấy icon qua hàm `iconRank(animal)` trong `lib/utils/rank_helper.dart` — KHÔNG ghi đường dẫn file cứng trong từng màn hình. Cần thêm/sửa ánh xạ con vật → file thì sửa ở rank_helper.dart.
+3. Kiểu hiển thị rank thống nhất: "Hạng <icon>" + điểm (chốt 27/11/2026), không ghi tên con vật dạng chữ cạnh icon.

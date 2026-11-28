@@ -1,11 +1,12 @@
 // ApiClient — lớp gọi Web API dùng chung cho mọi task (tạo ở T40).
-// Mọi request gửi kèm token dev tạm thời; khi task đăng nhập T14 xong
-// sẽ đổi sang Firebase ID token (xem TODO ở [_headers]).
+// Token gửi kèm: token truyền riêng (nếu có) -> token phiên đăng nhập
+// thật trong Session (T14) -> token dev tạm khi chưa đăng nhập.
 import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 
 import '../core/constants.dart';
+import 'session.dart';
 
 /// Lỗi trả về từ API: có message để hiện cho người dùng,
 /// errorCode để code xử lý riêng (ví dụ LIMIT_EXCEEDED, PIN_INVALID...).
@@ -19,21 +20,31 @@ class ApiException implements Exception {
   String toString() => message;
 }
 
+/// Thời gian chờ tối đa cho một lần gọi API. Không có timeout thì
+/// khi máy ảo không tới được API (hoặc API treo), nút đăng nhập quay
+/// mãi không báo lỗi — có timeout, app báo lỗi rõ ràng sau 15 giây.
+const Duration _thoiGianChoToiDa = Duration(seconds: 15);
+
 class ApiClient {
-  ApiClient({http.Client? client}) : _client = client ?? http.Client();
+  ApiClient({http.Client? client, String? token})
+      : _client = client ?? http.Client(),
+        _token = token;
 
   final http.Client _client;
 
+  /// Token truyền riêng cho lần gọi này (ví dụ ID token vừa lấy được
+  /// ngay sau đăng nhập Google, trước khi lưu vào Session).
+  final String? _token;
+
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
-        // TODO: đổi sang Firebase ID token khi task đăng nhập T14 xong.
-        'Authorization': 'Bearer dev:danh',
+        'Authorization': 'Bearer ${_token ?? Session.token ?? 'dev:danh'}',
       };
 
   /// GET, trả về phần `data` trong envelope {success, message, data}.
   Future<dynamic> get(String path, {Map<String, String>? query}) async {
     final uri = Uri.parse('$baseUrl$path').replace(queryParameters: query);
-    final res = await _client.get(uri, headers: _headers);
+    final res = await _client.get(uri, headers: _headers).timeout(_thoiGianChoToiDa);
     return _unwrap(res);
   }
 
@@ -41,7 +52,7 @@ class ApiClient {
   Future<dynamic> post(String path, [Map<String, dynamic>? body]) async {
     final uri = Uri.parse('$baseUrl$path');
     final res = await _client.post(uri,
-        headers: _headers, body: body == null ? null : jsonEncode(body));
+        headers: _headers, body: body == null ? null : jsonEncode(body)).timeout(_thoiGianChoToiDa);
     return _unwrap(res);
   }
 
@@ -49,7 +60,14 @@ class ApiClient {
   Future<dynamic> patch(String path, [Map<String, dynamic>? body]) async {
     final uri = Uri.parse('$baseUrl$path');
     final res = await _client.patch(uri,
-        headers: _headers, body: body == null ? null : jsonEncode(body));
+        headers: _headers, body: body == null ? null : jsonEncode(body)).timeout(_thoiGianChoToiDa);
+    return _unwrap(res);
+  }
+
+  /// DELETE, trả về phần `data` trong envelope.
+  Future<dynamic> delete(String path) async {
+    final uri = Uri.parse('$baseUrl$path');
+    final res = await _client.delete(uri, headers: _headers).timeout(_thoiGianChoToiDa);
     return _unwrap(res);
   }
 

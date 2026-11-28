@@ -1,16 +1,18 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import 'mh02_trang_chu_screen.dart';
 import 'mh03_ho_so_screen.dart';
+import 'mh05_chu_de_screen.dart';
+import 'mh14_bang_xep_hang_screen.dart';
 import 'mh16_doi_khang_screen.dart';
-import 'man_hinh_dang_phat_trien.dart';
 
 // ============================================================
 // Khung điều hướng chính — thanh dưới 5 mục
 // Luồng: khung chứa của L2 (Trang chủ), L4 (Chủ đề), L6 (Thi đấu),
 //        L7/L2 (Xếp hạng), L1 (Hồ sơ)
-// Tab nào có màn hình thật thì gắn vào đây; tab chưa có màn hình
-// thì hiện tạm ManHinhDangPhatTrien, xong màn nào thay màn đó.
+// Tab nào có màn hình thật thì gắn vào đây (đã đủ 5/5 từ đợt
+// gộp app chính 28/11/2026).
 // Chức năng thật nối ở: T40 (trang chủ), T17 (chủ đề), T29 (xếp hạng)
 // ============================================================
 class KhungDieuHuongScreen extends StatefulWidget {
@@ -23,11 +25,12 @@ class KhungDieuHuongScreen extends StatefulWidget {
 class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
   int _tab = 0;
 
+  // Ca 5 tab da gan man that (gop app chinh 28/11/2026).
   static const List<Widget> _tabs = [
-    ManHinhDangPhatTrien(maMH: 'MH-02', ten: 'Trang chủ'),
-    ManHinhDangPhatTrien(maMH: 'MH-05', ten: 'Chủ đề công khai'),
+    Mh02TrangChuScreen(),
+    Mh05ChuDeScreen(token: 'dev:thinh'),
     Mh16DoiKhangScreen(),
-    ManHinhDangPhatTrien(maMH: 'MH-14', ten: 'Bảng xếp hạng'),
+    Mh14BangXepHangScreen(),
     Mh03HoSoScreen(),
   ];
 
