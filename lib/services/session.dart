@@ -43,6 +43,14 @@ class Session {
     await prefs.setString('session_profile', jsonEncode(profile));
   }
 
+  /// Cập nhật riêng token khi Firebase cấp token mới (token cũ hết
+  /// hạn sau 1 giờ) — giữ nguyên hồ sơ đã lưu.
+  static Future<void> capNhatToken(String tokenMoi) async {
+    _token = tokenMoi;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString('session_token', tokenMoi);
+  }
+
   /// Vào chế độ kiểm thử bằng token dev (chỉ trong phiên chạy này,
   /// không lưu xuống máy để không lẫn với phiên đăng nhập thật).
   static void useDevToken(String uid) {

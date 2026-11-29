@@ -42,5 +42,7 @@ và Firebase Auth (firebase.google.com/docs/auth/android/google-signin).
 3. Bấm đăng nhập rồi hủy ở màn chọn tài khoản Google:
    app ở lại MH-01, hiện dòng "Đã hủy đăng nhập", không văng lỗi.
 
-Lưu ý: ID token hết hạn sau khoảng 1 giờ; nếu app để lâu rồi gọi API bị 401
-thì đăng xuất và đăng nhập lại (bản hoàn thiện sau này sẽ tự làm mới token).
+Lưu ý: ID token hết hạn sau khoảng 1 giờ, nhưng app đã tự làm mới —
+ApiClient gặp 401 sẽ xin Firebase cấp token mới và gửi lại request,
+người dùng không phải đăng nhập lại (bổ sung tối 29/11/2026). Chỉ khi
+phiên Google bị đăng xuất hẳn mới phải đăng nhập lại từ đầu.
