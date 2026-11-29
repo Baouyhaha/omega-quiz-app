@@ -56,6 +56,9 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
   void initState() {
     super.initState();
     if (widget.tenCoSan != null) _tenController.text = widget.tenCoSan!;
+    // Sửa bộ đề: mặc định mở phần Ghép thủ công để thấy và
+    // chỉnh ngay tập câu đang có.
+    if (_cheDoSua) _cachTao = 1;
     if (widget.topicId != null) _taiKhoCauHoi();
   }
 
@@ -82,8 +85,29 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
           _keoXuong(_khoController, _coTheoMuc('hard'));
         }
       });
+      if (_cheDoSua) await _taiCauHienTai();
     } on ApiException {
       // Tai kho that bai: phan ghep thu cong se bao loi khi bam Tao.
+    }
+  }
+
+  /// Chế độ Sửa: nạp tập câu ĐANG có trong bộ đề (GET
+  /// exams/{id} -> questionIds) và tick sẵn ở phần ghép tay.
+  Future<void> _taiCauHienTai() async {
+    try {
+      final exam = await ApiClient().get('exams/${widget.examId}');
+      if (!mounted) return;
+      final ids = ((exam as Map<String, dynamic>)['questionIds'] as List? ?? [])
+          .map((e) => e.toString())
+          .toSet();
+      setState(() {
+        _cauThatDaChon
+          ..clear()
+          ..addAll(ids.where((id) => _khoCauHoi!.any((q) => q['id'] == id)));
+      });
+    } on ApiException {
+      // Không nạp được câu hiện tại: phần ghép tay để trống,
+      // người dùng chọn lại từ đầu.
     }
   }
 
@@ -124,12 +148,24 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
         );
         return;
       }
+      // Ghép thủ công ở chế độ Sửa: lưu luôn tập câu đã chọn,
+      // API thay toàn bộ câu của bộ đề theo danh sách này.
+      final body = <String, dynamic>{'title': ten};
+      if (_cachTao == 1) {
+        if (_cauThatDaChon.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Chưa chọn câu hỏi nào')),
+          );
+          return;
+        }
+        body['questionIds'] = _cauThatDaChon.toList();
+      }
       setState(() => _dangTao = true);
       try {
-        await ApiClient().patch('exams/${widget.examId}', {'title': ten});
+        await ApiClient().patch('exams/${widget.examId}', body);
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Đã lưu tên bộ đề.')),
+          const SnackBar(content: Text('Đã lưu thay đổi bộ đề.')),
         );
         Navigator.pop(context);
       } on ApiException catch (e) {

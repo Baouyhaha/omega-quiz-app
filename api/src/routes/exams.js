@@ -5,8 +5,10 @@ const { ok, ApiError, newId, fisherYates, nowISO } = require('../util');
 const { authMiddleware, checkLimit, requireTopicOwner, assertTopicWritable, assertTopicAccess } = require('../auth');
 
 async function examView(e) {
-  const links = await repo.all('examQuestions');
-  return { ...e, questionCount: links.filter((x) => x.examId === e.id).length };
+  const links = (await repo.all('examQuestions'))
+    .filter((x) => x.examId === e.id)
+    .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+  return { ...e, questionCount: links.length, questionIds: links.map((x) => x.questionId) };
 }
 
 router.use(authMiddleware);
@@ -82,9 +84,26 @@ router.patch('/exams/:id', async (req, res, next) => {
     const exam = await repo.get('exams', req.params.id);
     if (!exam) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy bộ đề');
     assertTopicWritable(await requireTopicOwner(req, exam.topicId));
-    const { title, description } = req.body || {};
+    const { title, description, questionIds } = req.body || {};
     if (title !== undefined) exam.title = title;
     if (description !== undefined) exam.description = description;
+    // Thay tập câu của bộ đề (ghép thủ công ở màn Sửa): câu
+    // phải thuộc đúng chủ đề của bộ đề, thay toàn bộ liên kết cũ.
+    if (questionIds !== undefined) {
+      const ids = [...new Set(questionIds)];
+      if (!ids.length) throw new ApiError(400, 'VALIDATION_ERROR', 'Bộ đề phải có ít nhất 1 câu hỏi');
+      const ownIds = new Set(
+        (await repo.all('questions')).filter((q) => q.topicId === exam.topicId).map((q) => q.id));
+      if (ids.some((id) => !ownIds.has(id))) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Có câu hỏi không thuộc chủ đề này');
+      }
+      for (const link of await repo.all('examQuestions')) {
+        if (link.examId === exam.id) await repo.del('examQuestions', `${exam.id}:${link.questionId}`);
+      }
+      for (let i = 0; i < ids.length; i++) {
+        await repo.put('examQuestions', `${exam.id}:${ids[i]}`, { examId: exam.id, questionId: ids[i], order: i });
+      }
+    }
     await repo.put('exams', exam.id, exam);
     ok(res, await examView(exam), 'Đã sửa bộ đề');
   } catch (e) { next(e); }

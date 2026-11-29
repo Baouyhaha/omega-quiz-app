@@ -292,6 +292,7 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
                   MaterialPageRoute(
                     builder: (_) => Mh25TaoSuaBoDeScreen(
                       examId: exam.id,
+                      topicId: widget.topic.id,
                       tenCoSan: exam.title,
                     ),
                   ),
