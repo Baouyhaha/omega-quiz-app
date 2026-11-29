@@ -6,7 +6,7 @@ const { authMiddleware, requireAdmin } = require('../auth');
 
 router.use(authMiddleware, requireAdmin);
 
-router.get('/admin/users', async (req, res, next) => {
+router.get('/users', async (req, res, next) => {
   try {
     const q = (req.query.q || '').toLowerCase();
     let list = await repo.all('users');
@@ -18,7 +18,7 @@ router.get('/admin/users', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/admin/users/:id', async (req, res, next) => {
+router.get('/users/:id', async (req, res, next) => {
   try {
     const u = await repo.get('users', req.params.id);
     if (!u) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy tài khoản');
@@ -27,7 +27,7 @@ router.get('/admin/users/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/admin/users/:id/lock', async (req, res, next) => {
+router.post('/users/:id/lock', async (req, res, next) => {
   try {
     const u = await repo.get('users', req.params.id);
     if (!u) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy tài khoản');
@@ -37,7 +37,7 @@ router.post('/admin/users/:id/lock', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/admin/users/:id/unlock', async (req, res, next) => {
+router.post('/users/:id/unlock', async (req, res, next) => {
   try {
     const u = await repo.get('users', req.params.id);
     if (!u) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy tài khoản');
@@ -47,7 +47,7 @@ router.post('/admin/users/:id/unlock', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.post('/admin/users/:id/subscription', async (req, res, next) => {
+router.post('/users/:id/subscription', async (req, res, next) => {
   try {
     const u = await repo.get('users', req.params.id);
     if (!u) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy tài khoản');
@@ -59,11 +59,11 @@ router.post('/admin/users/:id/subscription', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/admin/plans', async (req, res, next) => {
+router.get('/plans', async (req, res, next) => {
   try { ok(res, await repo.all('plans')); } catch (e) { next(e); }
 });
 
-router.put('/admin/plans/:id', async (req, res, next) => {
+router.put('/plans/:id', async (req, res, next) => {
   try {
     const plan = await repo.get('plans', req.params.id);
     if (!plan) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy gói');
@@ -73,7 +73,7 @@ router.put('/admin/plans/:id', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
-router.get('/admin/stats', async (req, res, next) => {
+router.get('/stats', async (req, res, next) => {
   try {
     const attempts = await repo.all('attempts');
     ok(res, {
@@ -89,7 +89,7 @@ router.get('/admin/stats', async (req, res, next) => {
 });
 
 // Thong ke theo bo de (MH-33): so luot lam da nop, diem % TB/cao nhat/thap nhat
-router.get('/admin/stats/exams', async (req, res, next) => {
+router.get('/stats/exams', async (req, res, next) => {
   try {
     const done = (await repo.all('attempts')).filter((a) => a.examId && a.status !== 'IN_PROGRESS');
     const list = [];
@@ -110,7 +110,7 @@ router.get('/admin/stats/exams', async (req, res, next) => {
 });
 
 // Thong ke theo chu de (MH-33): so luot lam da nop, diem % TB, ti le cau dung
-router.get('/admin/stats/topics', async (req, res, next) => {
+router.get('/stats/topics', async (req, res, next) => {
   try {
     const done = (await repo.all('attempts')).filter((a) => a.topicId && a.status !== 'IN_PROGRESS');
     const list = (await repo.all('topics')).map((t) => {
@@ -130,7 +130,7 @@ router.get('/admin/stats/topics', async (req, res, next) => {
 
 // Tai khoan co vi pham gian lan (MH-33): tong hop tu truong violations cua
 // cac luot lam; forceSubmitted = bi tu nop bai khi du 5 lan vi pham
-router.get('/admin/stats/violations', async (req, res, next) => {
+router.get('/stats/violations', async (req, res, next) => {
   try {
     const flagged = (await repo.all('attempts')).filter((a) => (a.violations || 0) > 0);
     const byUser = new Map();

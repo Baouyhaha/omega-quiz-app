@@ -40,7 +40,7 @@ app.use('/api', require('./routes/questions'));
 app.use('/api', require('./routes/exams'));
 app.use('/api', require('./routes/attempts'));
 app.use('/api', require('./routes/social'));
-app.use('/api', require('./routes/admin'));
+app.use('/api/admin', require('./routes/admin'));
 
 app.use((req, res) => {
   res.status(404).json({ success: false, message: 'Endpoint không tồn tại', errorCode: 'NOT_FOUND', data: null });
