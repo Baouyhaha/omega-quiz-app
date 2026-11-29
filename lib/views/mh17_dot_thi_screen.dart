@@ -17,20 +17,26 @@ import '../services/api_client.dart';
 import '../viewmodels/dot_thi_viewmodel.dart';
 
 class Mh17DotThiScreen extends StatelessWidget {
-  const Mh17DotThiScreen({super.key});
+  /// Mở từ trang chi tiết chủ đề (MH-06): chỉ hiện đợt thi
+  /// của chủ đề đó. Mở từ sảnh Thi đấu thì để trống (tất cả).
+  final String? locTopicId;
+
+  const Mh17DotThiScreen({super.key, this.locTopicId});
 
   @override
   Widget build(BuildContext context) {
     // ViewModel riêng của màn này (như MH-14): tạo + tải danh sách ngay.
     return ChangeNotifierProvider(
       create: (_) => DotThiViewModel()..taiDanhSachDotThi(),
-      child: const _Mh17NoiDung(),
+      child: _Mh17NoiDung(locTopicId: locTopicId),
     );
   }
 }
 
 class _Mh17NoiDung extends StatefulWidget {
-  const _Mh17NoiDung();
+  final String? locTopicId;
+
+  const _Mh17NoiDung({this.locTopicId});
 
   @override
   State<_Mh17NoiDung> createState() => _Mh17NoiDungState();
@@ -93,7 +99,19 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
       );
     }
     // Trạng thái rỗng: chưa có đợt thi nào trong hệ thống.
-    final rong = vm.dangMo.isEmpty && vm.sapMo.isEmpty && vm.daKetThuc.isEmpty;
+    // Lọc theo chủ đề khi mở từ MH-06 (API vốn đã chỉ trả
+    // đợt của các chủ đề mình tham gia).
+    final loc = widget.locTopicId;
+    final dangMo = loc == null
+        ? vm.dangMo
+        : vm.dangMo.where((c) => c['topicId'] == loc).toList();
+    final sapMo = loc == null
+        ? vm.sapMo
+        : vm.sapMo.where((c) => c['topicId'] == loc).toList();
+    final daKetThuc = loc == null
+        ? vm.daKetThuc
+        : vm.daKetThuc.where((c) => c['topicId'] == loc).toList();
+    final rong = dangMo.isEmpty && sapMo.isEmpty && daKetThuc.isEmpty;
     if (rong) {
       return RefreshIndicator(
         onRefresh: vm.taiDanhSachDotThi,
@@ -103,7 +121,10 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
           children: [
             const SizedBox(height: 96),
             const Center(
-              child: Text('Chưa có đợt thi nào.',
+              child: Text(
+                  loc == null
+                      ? 'Chưa có đợt thi nào.'
+                      : 'Chủ đề này chưa có đợt thi nào.',
                   style: TextStyle(color: kTextSecondary)),
             ),
             const SizedBox(height: 16),
@@ -122,8 +143,8 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
           _nutTaoDot(context),
           const SizedBox(height: 8),
           _tieuDeMuc(textTheme, 'Đang mở'),
-          if (vm.dangMo.isEmpty) _dongRong('Chưa có đợt thi nào đang mở.'),
-          ...vm.dangMo.map((c) => _TheDotThi(
+          if (dangMo.isEmpty) _dongRong('Chưa có đợt thi nào đang mở.'),
+          ...dangMo.map((c) => _TheDotThi(
                 dot: c,
                 tenChuDe: vm.tenChuDe[c['topicId']] ?? 'Chủ đề',
                 mauDemNguoc: kWarning,
@@ -133,9 +154,9 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
               )),
           const SizedBox(height: 16),
           _tieuDeMuc(textTheme, 'Sắp mở'),
-          if (vm.sapMo.isEmpty) _dongRong('Chưa có đợt thi nào sắp mở.'),
+          if (sapMo.isEmpty) _dongRong('Chưa có đợt thi nào sắp mở.'),
           // Đợt sắp mở chưa có nút (theo Figma).
-          ...vm.sapMo.map((c) => _TheDotThi(
+          ...sapMo.map((c) => _TheDotThi(
                 dot: c,
                 tenChuDe: vm.tenChuDe[c['topicId']] ?? 'Chủ đề',
                 mauDemNguoc: kPrimary,
@@ -143,8 +164,8 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
               )),
           const SizedBox(height: 16),
           _tieuDeMuc(textTheme, 'Đã kết thúc'),
-          if (vm.daKetThuc.isEmpty) _dongRong('Chưa có đợt thi nào kết thúc.'),
-          ...vm.daKetThuc.map((c) => _TheDotThi(
+          if (daKetThuc.isEmpty) _dongRong('Chưa có đợt thi nào kết thúc.'),
+          ...daKetThuc.map((c) => _TheDotThi(
                 dot: c,
                 tenChuDe: vm.tenChuDe[c['topicId']] ?? 'Chủ đề',
                 dongDemNguoc: _dongDemNguoc(c),
@@ -176,7 +197,9 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
     final vm = context.read<DotThiViewModel>();
     final tao = await Navigator.push<bool>(
       context,
-      MaterialPageRoute(builder: (_) => _TaoDotThiScreen(vm: vm)),
+      MaterialPageRoute(
+          builder: (_) =>
+              _TaoDotThiScreen(vm: vm, topicIdCoSan: widget.locTopicId)),
     );
     if (tao == true) {
       await vm.taiDanhSachDotThi();
@@ -338,7 +361,10 @@ ShapeBorder _vienThe() => RoundedRectangleBorder(
 /// của mình, nguồn câu (bộ đề có sẵn / rút ngẫu nhiên từ kho),
 /// giờ mở — giờ đóng. Tạo xong pop(true) để MH-17 tải lại.
 class _TaoDotThiScreen extends StatefulWidget {
-  const _TaoDotThiScreen({required this.vm});
+  /// Chủ đề chọn sẵn khi mở từ trang của một chủ đề (MH-06).
+  final String? topicIdCoSan;
+
+  const _TaoDotThiScreen({required this.vm, this.topicIdCoSan});
 
   final DotThiViewModel vm;
 
@@ -364,7 +390,11 @@ class _TaoDotThiScreenState extends State<_TaoDotThiScreen> {
     final now = DateTime.now();
     _moLuc = now;
     _dongLuc = now.add(const Duration(hours: 1));
-    if (widget.vm.chuDeCuaToi.isNotEmpty) {
+    final coSan = widget.topicIdCoSan;
+    if (coSan != null &&
+        widget.vm.chuDeCuaToi.any((t) => t['id'] == coSan)) {
+      _chonChuDe(coSan);
+    } else if (widget.vm.chuDeCuaToi.isNotEmpty) {
       _chonChuDe(widget.vm.chuDeCuaToi.first['id'] as String);
     }
   }

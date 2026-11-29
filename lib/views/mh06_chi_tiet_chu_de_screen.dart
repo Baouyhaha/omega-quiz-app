@@ -30,6 +30,9 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   late final TopicService _service;
   late final FavoriteService _favService;
   Set<String> _favs = {};
+  // Số đợt thi khung giờ đang mở của chủ đề (huy hiệu tròn
+  // trên nút Đợt thi khung giờ).
+  int _soDotDangMo = 0;
   late Topic _topic;
   List<TopicExam> _exams = [];
   Map<String, int> _done = {};
@@ -45,6 +48,34 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
     _topic = widget.topic;
     _loadExams();
     _checkOwner();
+    _taiSoDotDangMo();
+  }
+
+  // Đếm đợt thi đang mở của chủ đề này. API contests chỉ
+  // trả đợt của các chủ đề mình là chủ sở hữu/thành viên
+  // nên người ngoài tự nhiên không thấy đợt nào.
+  Future<void> _taiSoDotDangMo() async {
+    try {
+      final ds = await ApiClient().get('contests') as List;
+      final n = ds
+          .where((c) =>
+              (c as Map)['topicId'] == _topic.id && c['status'] == 'OPEN')
+          .length;
+      if (mounted) setState(() => _soDotDangMo = n);
+    } catch (_) {}
+  }
+
+  // Mở danh sách đợt thi khung giờ của riêng chủ đề này
+  // (MH-17 lọc theo chủ đề; chủ sở hữu tạo đợt ngay tại đó,
+  // form tự chọn sẵn chủ đề này).
+  Future<void> _moDotThi() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Mh17DotThiScreen(locTopicId: _topic.id),
+      ),
+    );
+    if (mounted) _taiSoDotDangMo();
   }
 
   Future<void> _checkOwner() async {
@@ -510,6 +541,46 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
                 child: const Text(
                   'Thống kê chủ đề',
                   style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+          ],
+          // Đợt thi khung giờ: đặt ngay ngoài trang chủ đề cho
+          // dễ thấy (trước đây phải vào sâu trong sảnh Thi đấu).
+          // Chỉ chủ sở hữu + thành viên thấy nút này — khớp
+          // luật API: chỉ thành viên mới thấy và thi được đợt.
+          // Huy hiệu tròn đỏ = số đợt đang mở.
+          if (_topic.myRole != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 48,
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _moDotThi,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: kPrimary,
+                  side: const BorderSide(color: kPrimary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(Icons.emoji_events_outlined, size: 20),
+                    const SizedBox(width: 8),
+                    const Text(
+                      'Đợt thi khung giờ',
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                    if (_soDotDangMo > 0) ...[
+                      const SizedBox(width: 8),
+                      Badge(
+                        label: Text('$_soDotDangMo'),
+                        backgroundColor: kError,
+                      ),
+                    ],
+                  ],
                 ),
               ),
             ),

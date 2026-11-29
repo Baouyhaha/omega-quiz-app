@@ -330,10 +330,28 @@ router.post('/topics/:id/contests', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+// Đợt thi khung giờ chỉ dành cho chủ sở hữu + thành viên
+// của chủ đề: người ngoài (kể cả chủ đề công khai chưa tham
+// gia) không thấy đợt trong danh sách, không vào thi, không
+// xem kết quả.
+async function laThanhVienChuDe(uid, topic) {
+  if (!topic) return false;
+  if (topic.ownerId === uid) return true;
+  return repo.has('topicMembers', `${topic.id}:${uid}`);
+}
+
 router.get('/contests', async (req, res, next) => {
   try {
+    const topics = new Map((await repo.all('topics')).map((t) => [t.id, t]));
+    const memberOf = new Set(
+      (await repo.all('topicMembers')).filter((m) => m.userId === req.user.uid).map((m) => m.topicId));
     const list = [];
-    for (const c of await repo.all('contests')) list.push(await contestView(c));
+    for (const c of await repo.all('contests')) {
+      const t = topics.get(c.topicId);
+      if (t && (t.ownerId === req.user.uid || memberOf.has(c.topicId))) {
+        list.push(await contestView(c));
+      }
+    }
     ok(res, list);
   } catch (e) { next(e); }
 });
@@ -347,7 +365,9 @@ router.post('/contests/:id/enter', async (req, res, next) => {
       throw new ApiError(409, 'CONTEST_NOT_OPEN', 'Đợt thi không trong khung giờ mở');
     }
     const contestTopic = await repo.get('topics', contest.topicId);
-    if (contestTopic) await assertTopicAccess(req, contestTopic);
+    if (!(await laThanhVienChuDe(req.user.uid, contestTopic))) {
+      throw new ApiError(403, 'FORBIDDEN', 'Chỉ thành viên của chủ đề mới được thi đợt này — hãy tham gia chủ đề trước');
+    }
     const key = `${contest.id}:${req.user.uid}`;
     if (await repo.has('contestEntries', key)) throw new ApiError(409, 'ALREADY_ENTERED', 'Mỗi tài khoản chỉ được thi 1 lượt trong đợt');
     if (contest.source.type === 'EXAM') {
@@ -409,6 +429,10 @@ router.get('/contests/:id/results', async (req, res, next) => {
   try {
     const contest = await repo.get('contests', req.params.id);
     if (!contest) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy đợt thi');
+    const topic = await repo.get('topics', contest.topicId);
+    if (!(await laThanhVienChuDe(req.user.uid, topic))) {
+      throw new ApiError(403, 'FORBIDDEN', 'Chỉ thành viên của chủ đề mới xem được kết quả đợt thi');
+    }
     if (new Date() <= new Date(contest.closeAt)) {
       throw new ApiError(409, 'CONTEST_NOT_OPEN', 'Kết quả chỉ có sau khi hết giờ thi');
     }
