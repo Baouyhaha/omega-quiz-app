@@ -45,7 +45,8 @@ class Mh16DoiKhangScreen extends StatefulWidget {
   State<Mh16DoiKhangScreen> createState() => _Mh16DoiKhangScreenState();
 }
 
-class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
+class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen>
+    with WidgetsBindingObserver {
   // Ho so cua minh + danh sach chu de
   bool _dangTaiDau = true;
   String? _loiDau;
@@ -69,6 +70,13 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
   // có guard báo rõ thay vì dựng kết quả giả.
   int _pollThieuKetQua = 0;
 
+  // Cảnh báo rời bài khi thi đấu (như T22 ở đề thường, đếm
+  // tại app trong phiên đấu): rời app giữa trận rồi quay lại
+  // thì +1 lần; đủ 5 lần tự bỏ trận (xử thua −10).
+  bool _daRoiAppTran = false;
+  int _soLanRoiTran = 0;
+  static const int _toiDaRoiTran = 5;
+
   // Phien thi
   List<Map<String, dynamic>> _cauHoi = [];
   int _chiSo = 0;
@@ -78,6 +86,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _taiBanDau();
     // Tự đồng bộ: quay lại tab Thi đấu khi đang ở sảnh thì tải
     // lại dữ liệu ban đầu; đang trong phòng/trận thì KHÔNG đụng
@@ -96,6 +105,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _syncSub?.cancel();
     _timer?.cancel();
     _maController.dispose();
@@ -308,6 +318,9 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
 
   void _vaoTran(List<dynamic> qs) {
     _timer?.cancel();
+    // Trận mới: đếm rời trận lại từ 0.
+    _soLanRoiTran = 0;
+    _daRoiAppTran = false;
     setState(() {
       _cauHoi = qs.cast<Map<String, dynamic>>();
       _chiSo = 0;
@@ -354,6 +367,13 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
       ),
     );
     if (dongY != true || !mounted) return;
+    await _thucHienBoTran();
+  }
+
+  /// Gọi API bỏ trận + chuyển màn theo kết quả trả về (dùng
+  /// chung cho nút Bỏ trận có xác nhận và tự bỏ trận khi rời
+  /// trận đủ 5 lần).
+  Future<void> _thucHienBoTran() async {
     setState(() => _dangXuLy = true);
     try {
       final answers = [
@@ -446,12 +466,77 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
     _taiBanDau(); // nap lai diem hang sau tran
   }
 
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Chỉ đếm khi đang trong trận (pha thi). Không đếm ở
+    // inactive (che tạm bởi thông báo/hộp thoại hệ thống).
+    if (_gd != _GiaiDoan.thi) return;
+    if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.detached) {
+      _daRoiAppTran = true;
+    } else if (state == AppLifecycleState.resumed && _daRoiAppTran) {
+      _daRoiAppTran = false;
+      _xuLyQuayLaiTran();
+    }
+  }
+
+  /// Quay lại app sau khi rời giữa trận: +1 lần rời, hiện hộp
+  /// cảnh báo; đủ 5 lần thì báo xử thua rồi tự bỏ trận.
+  Future<void> _xuLyQuayLaiTran() async {
+    _soLanRoiTran++;
+    if (!mounted) return;
+    if (_soLanRoiTran >= _toiDaRoiTran) {
+      await showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (_) => AlertDialog(
+          title: const Text('Bị xử thua vì rời trận'),
+          content: const Text(
+              'Bạn đã rời trận đủ 5 lần nên bị xử thua (bỏ trận, '
+              '−10 điểm xếp hạng).'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Đã hiểu'),
+            ),
+          ],
+        ),
+      );
+      if (!mounted) return;
+      await _thucHienBoTran();
+    } else {
+      await showDialog(
+        context: context,
+        builder: (_) => AlertDialog(
+          title: const Text('Cảnh báo rời bài'),
+          content: Text(
+              'Bạn đã rời trận $_soLanRoiTran/$_toiDaRoiTran lần. '
+              'Đủ $_toiDaRoiTran lần sẽ bị xử thua (bỏ trận, '
+              '−10 điểm xếp hạng).'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Thi tiếp'),
+            ),
+          ],
+        ),
+      );
+    }
+  }
+
   // ---------------- Giao dien ----------------
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Đối kháng 1-1')),
+    // Đang trong trận mà bấm Quay lại: mở hộp xác nhận bỏ
+    // trận (cảnh báo rời bài) thay vì thoát lặng lẽ.
+    return PopScope(
+      canPop: _gd != _GiaiDoan.thi,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _gd == _GiaiDoan.thi) _boTran();
+      },
+      child: Scaffold(
+        appBar: AppBar(title: const Text('Đối kháng 1-1')),
       body: _dangTaiDau
           ? const Center(child: CircularProgressIndicator())
           : _loiDau != null
@@ -475,6 +560,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
                   _GiaiDoan.choKetQua => _thanChoKetQua(),
                   _GiaiDoan.ketQua => _thanKetQua(),
                 },
+      ),
     );
   }
 

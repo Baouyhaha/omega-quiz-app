@@ -43,6 +43,11 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
     with WidgetsBindingObserver {
   // Đánh dấu đã rời app, để khi quay lại mới đếm 1 lần.
   bool _daRoiApp = false;
+  // Lượt đợt thi khung giờ (mỗi tài khoản chỉ 1 lượt): nút
+  // Quay lại bị chặn kèm cảnh báo khi đang làm dở, tránh rời
+  // lặng lẽ rồi mất lượt (API chặn vào lại ALREADY_ENTERED).
+  bool _laDotThi = false;
+  bool _choPhepThoat = false;
   // Vị trí câu đang xem trong danh sách đề (0 = câu đầu).
   int _cauHienTai = 0;
   // Đồng hồ đếm ngược (T21): tick mỗi giây để hiện giờ còn lại + đo
@@ -84,6 +89,7 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
     try {
       final vm = context.read<ExamAttemptViewModel>();
       if (args is Map && args['contestAttemptId'] != null) {
+        _laDotThi = true;
         // Lượt đợt thi: tính số giây còn lại tới giờ đóng đợt để đặt
         // đồng hồ đếm ngược (hết giờ tự nộp như đề thường).
         final dongDot =
@@ -281,6 +287,37 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
   String _dinhDangConLai(int giay) =>
       '${giay ~/ 60}:${(giay % 60).toString().padLeft(2, '0')}';
 
+  /// Bấm Quay lại giữa lượt đợt thi: cảnh báo chỉ có 1 lượt,
+  /// rời là bỏ dở và không vào lại được.
+  Future<void> _canhBaoRoiDotThi() async {
+    final roi = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Rời lượt thi?'),
+        content: const Text(
+          'Đây là đợt thi theo khung giờ — mỗi tài khoản chỉ có '
+          '1 lượt. Rời bây giờ lượt thi sẽ bị bỏ dở và bạn không '
+          'vào lại được.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Làm tiếp'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: TextButton.styleFrom(foregroundColor: kError),
+            child: const Text('Vẫn rời'),
+          ),
+        ],
+      ),
+    );
+    if (roi == true && mounted) {
+      setState(() => _choPhepThoat = true);
+      Navigator.pop(context);
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final vm = context.read<ExamAttemptViewModel>();
@@ -397,7 +434,14 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
     final daChon = vm.selectedAnswers[questionId];
     final soCauChuaTraLoi = total - vm.selectedAnswers.length;
 
-    return Scaffold(
+    return PopScope(
+      canPop: _choPhepThoat ||
+          !_laDotThi ||
+          vm.status != AttemptStatus.inProgress,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _canhBaoRoiDotThi();
+      },
+      child: Scaffold(
       appBar: AppBar(
         centerTitle: true,
         title: Text('Câu ${_cauHienTai + 1}/$total'),
@@ -553,7 +597,7 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
           ],
         ),
       ),
-    );
+    ));
   }
 }
 
