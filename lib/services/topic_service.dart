@@ -124,13 +124,17 @@ class TopicService {
     int co(String muc) =>
         bank.where((q) => (q as Map)['difficulty'] == muc).length;
     int lay(int muon, String muc) => co(muc) < muon ? co(muc) : muon;
+    // Tạo nhanh rút theo cơ cấu chuẩn 8 Dễ / 8 Trung bình /
+    // 4 Khó = 20 câu như form tạo thường; mức nào kho có ít
+    // hơn thì lấy hết mức đó. Trước đây ghi cứng 2/2/1 nên
+    // lần nào cũng chỉ ra 5 câu.
     final data = await _api.post('topics/$topicId/exams', {
       'title': title.trim(),
       'mode': 'RANDOM',
       'counts': {
-        'easy': lay(2, 'easy'),
-        'medium': lay(2, 'medium'),
-        'hard': lay(1, 'hard'),
+        'easy': lay(8, 'easy'),
+        'medium': lay(8, 'medium'),
+        'hard': lay(4, 'hard'),
       },
     });
     return TopicExam.fromJson(data as Map<String, dynamic>);

@@ -227,9 +227,10 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
       final title = titleController.text.trim();
       if (ok != true || title.isEmpty) return;
       try {
-        await _service.createExamRandom(topicId: _topic.id, title: title);
+        final exam =
+            await _service.createExamRandom(topicId: _topic.id, title: title);
         if (!mounted) return;
-        _showSnack('Đã tạo bộ đề');
+        _showSnack('Đã tạo bộ đề với ${exam.questionCount} câu');
         await _loadExams();
       } catch (e) {
         if (!mounted) return;
