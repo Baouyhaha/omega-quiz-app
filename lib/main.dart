@@ -30,7 +30,7 @@ class MyApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // MultiProvider o day la phan Danh da sua san (T40/T22, truoc do
-    // chi boc trong main_danh_preview.dart de test): MH-02 doc
+    // chi boc trong file chay thu rieng cua Danh de test): MH-02 doc
     // TrangChuViewModel, MH-04 doc TimKiemViewModel, MH-09/MH-09b doc
     // ExamAttemptViewModel tu cay widget — thieu 3 provider nay thi
     // app that vao cac man do se loi ProviderNotFound. Cac man dung

@@ -5,7 +5,7 @@ import 'app_theme.dart';
 // Theme rieng cho cac man hinh phan cua Uy (MH-01, 03, 16, 21, 25, 26, 28, 29).
 // File nay chi phan Uy dung, khong sua app_theme.dart dung chung cua nhom:
 // them mau trang thai/chu va dinh dang nut, o nhap, app bar ma cac man
-// cua Uy can. Chi ap dung qua main_uy_preview.dart (diem chay thu rieng),
+// cua Uy can. Cac man cua Uy import truc tiep file nay,
 // nen khong anh huong giao dien phan cac ban khac lam.
 // 23/11/2026: kSuccess/kError/kWarning da bo khoi file nay vi app_theme.dart
 // (ban cua Danh qua PR #4) da co 3 mau do — de ca hai noi cung dinh nghia

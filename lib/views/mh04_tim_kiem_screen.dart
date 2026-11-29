@@ -14,9 +14,12 @@ import 'package:provider/provider.dart';
 import '../core/app_theme.dart';
 import '../models/topic.dart';
 import '../services/api_client.dart';
+import '../services/session.dart';
+import '../services/topic_service.dart';
 import '../viewmodels/tim_kiem_viewmodel.dart';
-import '../viewmodels/trang_chu_viewmodel.dart';
 import '../widgets/thanh_dieu_huong_duoi_widget.dart';
+import 'mh06_chi_tiet_chu_de_screen.dart';
+import 'mh08_chi_tiet_bo_de_screen.dart';
 
 // Nhãn chip lọc loại — chỉ là nhãn, không phải dữ liệu giả.
 const _boLocLoai = ['Tất cả', 'Chủ đề', 'Bộ đề'];
@@ -242,7 +245,7 @@ class _Mh04TimKiemScreenState extends State<Mh04TimKiemScreen> {
           _theKetQua(
             ten: t.name,
             phu: 'Chủ đề',
-            onTap: () => Navigator.pushNamed(context, '/mh06'),
+            onTap: () => _moChiTietChuDe(context, t),
           ),
         for (final e in exams)
           _theKetQua(
@@ -269,19 +272,53 @@ class _Mh04TimKiemScreenState extends State<Mh04TimKiemScreen> {
     return '';
   }
 
-  /// Bấm thẻ bộ đề → lấy chi tiết thật (dùng lại hàm của TrangChuViewModel)
-  /// rồi mở MH-08 kèm đối tượng Exam. Lỗi thì hiện SnackBar.
+  /// Bấm kết quả chủ đề → mở MH-06 bằng MaterialPageRoute trực tiếp,
+  /// truyền đúng Topic đang bấm + token phiên hiện tại. (Trước đây gọi
+  /// pushNamed('/mh06') — route không đăng ký được vì MH-06 nhận Topic
+  /// qua constructor. Đã sửa 29/11 theo đợt rà soát điều hướng.)
+  void _moChiTietChuDe(BuildContext context, Topic topic) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Mh06ChiTietChuDeScreen(
+          token: Session.token ?? 'dev:thinh',
+          topic: topic,
+        ),
+      ),
+    );
+  }
+
+  /// Bấm thẻ bộ đề → lấy dữ liệu thật qua TopicService (bộ đề dạng
+  /// TopicExam + chủ đề chứa nó + số lượt đã làm) rồi mở MH-08 bằng
+  /// MaterialPageRoute trực tiếp. (Trước đây gọi pushNamed('/mh08')
+  /// truyền đối tượng Exam — route không đăng ký và MH-08 không nhận
+  /// kiểu Exam đó. Đã sửa 29/11.) Lỗi thì hiện SnackBar.
   Future<void> _moChiTietBoDe(BuildContext context, String examId) async {
     try {
-      final exam = await context
-          .read<TrangChuViewModel>()
-          .layChiTietBoDe(examId);
+      final token = Session.token ?? 'dev:thinh';
+      final service = TopicService(token);
+      final exam = await service.getExam(examId);
+      final topic = await service.getTopic(exam.topicId);
+      final done = await service.getDoneAttempts();
       if (!context.mounted) return;
-      Navigator.pushNamed(context, '/mh08', arguments: exam);
-    } on ApiException catch (e) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Mh08ChiTietBoDeScreen(
+            token: token,
+            topic: topic,
+            exam: exam,
+            doneCount: done[examId] ?? 0,
+          ),
+        ),
+      );
+    } catch (e) {
       if (!context.mounted) return;
+      final msg = e is ApiException
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+          .showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 

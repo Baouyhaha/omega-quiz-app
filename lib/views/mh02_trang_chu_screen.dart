@@ -16,7 +16,12 @@ import '../core/chuyen_canh.dart';
 import '../services/sound_service.dart';
 import 'mh09_lam_bai_screen.dart';
 import '../models/exam.dart';
+import '../models/topic.dart';
 import '../services/api_client.dart';
+import '../services/session.dart';
+import '../services/topic_service.dart';
+import 'mh06_chi_tiet_chu_de_screen.dart';
+import 'mh08_chi_tiet_bo_de_screen.dart';
 import '../viewmodels/trang_chu_viewmodel.dart';
 
 // Tên hiển thị tạm — tài khoản dev là Ngô Thành Danh; chờ API hồ sơ
@@ -128,7 +133,7 @@ class Mh02TrangChuScreen extends StatelessWidget {
                       thongKe:
                           '${t.questionCount} câu · ${t.examCount} bộ đề · ${t.memberCount} thành viên',
                       nhan: 'Của tôi',
-                      onTap: () => Navigator.pushNamed(context, '/mh06'),
+                      onTap: () => _moChiTietChuDe(context, t),
                     )),
                 const SizedBox(height: 16),
                 Text('Chủ đề công khai nổi bật',
@@ -145,7 +150,7 @@ class Mh02TrangChuScreen extends StatelessWidget {
                       thongKe:
                           '${t.questionCount} câu · ${t.examCount} bộ đề · ${t.memberCount} thành viên',
                       nhan: 'Công khai',
-                      onTap: () => Navigator.pushNamed(context, '/mh06'),
+                      onTap: () => _moChiTietChuDe(context, t),
                     )),
                 const SizedBox(height: 16),
                 Text('Bộ đề mới',
@@ -181,18 +186,56 @@ class Mh02TrangChuScreen extends StatelessWidget {
     );
   }
 
-  /// Bấm thẻ bộ đề → lấy chi tiết thật rồi mở MH-08 kèm đối tượng Exam.
+  /// Bấm thẻ chủ đề → mở MH-06 bằng MaterialPageRoute trực tiếp,
+  /// truyền đúng Topic đang bấm + token phiên hiện tại. (Trước đây gọi
+  /// pushNamed('/mh06') nhưng route này không đăng ký được vì MH-06
+  /// nhận Topic qua constructor — bấm vào là văng lỗi không thấy route.
+  /// Đã sửa 29/11 theo đợt rà soát điều hướng toàn app.)
+  void _moChiTietChuDe(BuildContext context, Topic topic) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Mh06ChiTietChuDeScreen(
+          token: Session.token ?? 'dev:thinh',
+          topic: topic,
+        ),
+      ),
+    );
+  }
+
+  /// Bấm thẻ bộ đề → lấy dữ liệu thật qua TopicService (bộ đề dạng
+  /// TopicExam + chủ đề chứa nó + số lượt đã làm) rồi mở MH-08 bằng
+  /// MaterialPageRoute trực tiếp. (Trước đây gọi pushNamed('/mh08')
+  /// truyền đối tượng Exam của ViewModel — route không đăng ký và
+  /// MH-08 cũng không nhận kiểu Exam đó. Đã sửa 29/11.)
   /// Lỗi (ví dụ API tắt) thì hiện SnackBar thay vì crash.
   Future<void> _moChiTietBoDe(BuildContext context,
       TrangChuViewModel viewModel, String examId) async {
     try {
-      final exam = await viewModel.layChiTietBoDe(examId);
+      final token = Session.token ?? 'dev:thinh';
+      final service = TopicService(token);
+      final exam = await service.getExam(examId);
+      final topic = await service.getTopic(exam.topicId);
+      final done = await service.getDoneAttempts();
       if (!context.mounted) return;
-      Navigator.pushNamed(context, '/mh08', arguments: exam);
-    } on ApiException catch (e) {
+      Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Mh08ChiTietBoDeScreen(
+            token: token,
+            topic: topic,
+            exam: exam,
+            doneCount: done[examId] ?? 0,
+          ),
+        ),
+      );
+    } catch (e) {
       if (!context.mounted) return;
+      final msg = e is ApiException
+          ? e.message
+          : e.toString().replaceFirst('Exception: ', '');
       ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(e.message)));
+          .showSnackBar(SnackBar(content: Text(msg)));
     }
   }
 }
