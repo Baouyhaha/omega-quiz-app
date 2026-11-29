@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
+import '../services/session.dart';
+
 // ============================================================================
 // API client RIENG cua Dinh — lib/core/dinh_api.dart
 // T18 buoc 2: noi MH-22/MH-23 vao Web API cua Uy (thu muc api/ tren main).
@@ -590,10 +592,17 @@ class ApiAdminUserDetail {
 /// Cac ham goi endpoint cau hoi #16–#19 (contract v2 muc 2.3)
 // va import #20/#21 (contract v2 muc 2.3, UC10).
 class DinhApi {
+  // Token: ưu tiên phiên đăng nhập thật của app (Session) để
+  // các màn MH-22/23/24 chạy đúng người dùng đang đăng nhập
+  // (trước đây gắn cứng dev:dinh nên luôn hành động thay mặt
+  // tài khoản dinh, mở chủ đề của người khác là bị 403).
+  // Chưa có phiên thật mới lùi về token dev như cũ.
+  static String get _token => Session.token ?? kDinhDevToken;
+
   static Map<String, String> get _headers {
     return {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer $kDinhDevToken',
+      'Authorization': 'Bearer $_token',
     };
   }
 
@@ -679,7 +688,7 @@ class DinhApi {
       '${kDinhApiBaseUrl}topics/$topicId/questions/import',
     );
     final req = http.MultipartRequest('POST', uri);
-    req.headers['Authorization'] = 'Bearer $kDinhDevToken';
+    req.headers['Authorization'] = 'Bearer $_token';
     req.files.add(
       http.MultipartFile.fromBytes('file', bytes, filename: fileName),
     );
@@ -718,7 +727,10 @@ class DinhApi {
   static Map<String, String> get _adminHeaders {
     return {
       'Content-Type': 'application/json',
-      'Authorization': 'Bearer $kDinhAdminToken',
+      // Đăng nhập bằng tài khoản Admin thật thì dùng token
+      // phiên; không thì giữ token dev:admin như cũ.
+      'Authorization':
+          'Bearer ${Session.laAdmin && Session.token != null ? Session.token : kDinhAdminToken}',
     };
   }
 
