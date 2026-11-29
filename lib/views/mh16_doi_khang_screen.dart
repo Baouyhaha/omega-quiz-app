@@ -460,6 +460,21 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
+        // Lối vào Đợt thi khung giờ (MH-17, T28): trước đây
+        // không màn nào trong app thật mở tới MH-17 — đợt thi
+        // chỉ chạy được trong bản preview riêng của Danh.
+        Card(
+          child: ListTile(
+            leading: const Icon(Icons.emoji_events_outlined, color: kPrimary),
+            title: const Text('Đợt thi khung giờ',
+                style: TextStyle(fontWeight: FontWeight.w800)),
+            subtitle: const Text(
+                'Nhiều người cùng thi trong khung giờ, hết giờ xếp hạng'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.pushNamed(context, '/mh17'),
+          ),
+        ),
+        const SizedBox(height: 12),
         Card(
           child: Padding(
             padding: const EdgeInsets.all(16),

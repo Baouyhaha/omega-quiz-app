@@ -79,7 +79,14 @@ Map<String, WidgetBuilder> appRoutes() {
     AppRoutes.mh18: (_) => const Mh18KetQuaDotThiScreen(),
     AppRoutes.mh22: (_) => Mh22QuanLyCauHoiScreen(),
     AppRoutes.mh23: (_) => Mh23SoanSuaCauHoiScreen(),
-    AppRoutes.mh24: (_) => Mh24ImportExcelScreen(),
+    AppRoutes.mh24: (context) {
+      // MH-22 truyen topicId that qua arguments; khong co thi
+      // lui ve mac dinh nhu cu.
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return Mh24ImportExcelScreen(
+        topicId: args is String ? args : 'topic_anh',
+      );
+    },
     AppRoutes.mh25: (_) => const Mh25TaoSuaBoDeScreen(),
     AppRoutes.mh26: (_) => const Mh26CaiDatBoDeScreen(),
     AppRoutes.mh27: (_) => const Mh27ThongKeChuDeScreen(),

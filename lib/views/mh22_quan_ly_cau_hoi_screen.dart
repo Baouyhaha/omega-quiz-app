@@ -465,6 +465,10 @@ class _Mh22QuanLyCauHoiScreenState extends State<Mh22QuanLyCauHoiScreen> {
                               final imported = await Navigator.pushNamed(
                                 context,
                                 '/mh24',
+                                // Truyen dung chu de dang quan ly —
+                                // thieu dong nay la import chay vao
+                                // chu de mac dinh topic_anh.
+                                arguments: widget.topicId,
                               );
                               if (imported == true) _loadQuestions();
                             },
