@@ -3,7 +3,9 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/friend.dart';
 import '../services/session.dart';
+import '../services/api_client.dart';
 import '../services/friend_service.dart';
+import 'mh16_doi_khang_screen.dart';
 import '../utils/rank_helper.dart' hide pointsToNextRank;
 
 class Mh15BanBeScreen extends StatefulWidget {
@@ -163,6 +165,67 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
     }
   }
 
+  /// Mời đấu 1-1 nhanh với bạn bè: chọn chủ đề → tạo phòng
+  /// (POST /battles) → mở thẳng MH-16 ở phòng chờ. Mã phòng
+  /// hiện ngay trong phòng chờ để gửi cho bạn; bạn mở tab
+  /// Thi đấu, nhập mã là vào trận.
+  Future<void> _moiDau(Friend friend) async {
+    List<Map<String, dynamic>> chuDes = [];
+    try {
+      final mine = await ApiClient().get('topics/mine') as List<dynamic>;
+      chuDes = mine.cast<Map<String, dynamic>>();
+      final pub = await ApiClient().get('topics/public',
+          query: {'limit': '20'}) as Map<String, dynamic>;
+      final ids = chuDes.map((t) => t['id']).toSet();
+      for (final t in pub['items'] as List<dynamic>) {
+        final m = t as Map<String, dynamic>;
+        if (!ids.contains(m['id'])) chuDes.add(m);
+      }
+    } on ApiException catch (e) {
+      _showSnack(e.message);
+      return;
+    } catch (_) {
+      _showSnack('Không tải được danh sách chủ đề');
+      return;
+    }
+    if (!mounted) return;
+    if (chuDes.isEmpty) {
+      _showSnack('Chưa có chủ đề nào để thi đấu');
+      return;
+    }
+    final topicId = await showDialog<String>(
+      context: context,
+      builder: (ctx) => SimpleDialog(
+        title: Text('Chọn chủ đề đấu với ${friend.name}'),
+        children: [
+          for (final t in chuDes)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(ctx, t['id'] as String),
+              child: Text((t['name'] ?? 'Chủ đề') as String),
+            ),
+        ],
+      ),
+    );
+    if (topicId == null || !mounted) return;
+    try {
+      final phong = await ApiClient().post('battles', {
+        'topicId': topicId,
+        'questionCount': 10,
+      }) as Map<String, dynamic>;
+      if (!mounted) return;
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => Mh16DoiKhangScreen(phongChoSan: phong),
+        ),
+      );
+    } on ApiException catch (e) {
+      _showSnack(e.message);
+    } catch (_) {
+      _showSnack('Tạo phòng thất bại');
+    }
+  }
+
   void _showFriendDetail(Friend friend) {
     final next = pointsToNextRank(friend.rankScore);
     showDialog(
@@ -240,8 +303,11 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
         ),
         actions: [
           TextButton(
-            onPressed: null,
-            child: const Text('Mời đấu (T27)'),
+            onPressed: () {
+              Navigator.pop(ctx);
+              _moiDau(friend);
+            },
+            child: const Text('Mời đấu 1-1'),
           ),
           TextButton(
             onPressed: () {

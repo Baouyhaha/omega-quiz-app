@@ -34,7 +34,12 @@ import '../widgets/nut_chinh_widget.dart';
 enum _GiaiDoan { sanh, cho, thi, choKetQua, ketQua }
 
 class Mh16DoiKhangScreen extends StatefulWidget {
-  const Mh16DoiKhangScreen({super.key});
+  const Mh16DoiKhangScreen({super.key, this.phongChoSan});
+
+  /// Phòng đối kháng tạo sẵn từ nơi khác (MH-15 bấm "Mời đấu"
+  /// trong hồ sơ bạn bè): có giá trị thì vào thẳng phòng chờ,
+  /// không qua sảnh.
+  final Map<String, dynamic>? phongChoSan;
 
   @override
   State<Mh16DoiKhangScreen> createState() => _Mh16DoiKhangScreenState();
@@ -76,6 +81,13 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
     _syncSub = AppSync.instance.onTabSelected.listen((i) {
       if (i == 2 && mounted && _gd == _GiaiDoan.sanh) _taiBanDau();
     });
+    // Phòng tạo sẵn (mời đấu từ MH-15): vào thẳng phòng chờ.
+    final san = widget.phongChoSan;
+    if (san != null) {
+      _phong = san;
+      _gd = _GiaiDoan.cho;
+      _batPoll(const Duration(seconds: 2));
+    }
   }
 
   @override
