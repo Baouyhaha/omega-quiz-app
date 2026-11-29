@@ -83,7 +83,7 @@ class _Mh27ThongKeChuDeScreenState
       _error = null;
     });
     try {
-      final d = await DinhApi.fetchTopicStats(widget.topicId);
+      final d = await DinhApi.fetchTopicStatsDetail(widget.topicId);
       if (!mounted) return;
       final avg = (d['averageScore'] as num?)?.toDouble() ?? 0;
       final rate = (d['correctRate'] as num?)?.toDouble() ?? 0;
