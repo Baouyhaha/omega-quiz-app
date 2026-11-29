@@ -84,9 +84,18 @@ router.patch('/exams/:id', async (req, res, next) => {
     const exam = await repo.get('exams', req.params.id);
     if (!exam) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy bộ đề');
     assertTopicWritable(await requireTopicOwner(req, exam.topicId));
-    const { title, description, questionIds } = req.body || {};
+    const { title, description, questionIds, counts } = req.body || {};
     if (title !== undefined) exam.title = title;
     if (description !== undefined) exam.description = description;
+    // Thay toan bo lien ket cau cua bo de bang danh sach moi.
+    const thayTapCau = async (ids) => {
+      for (const link of await repo.all('examQuestions')) {
+        if (link.examId === exam.id) await repo.del('examQuestions', `${exam.id}:${link.questionId}`);
+      }
+      for (let i = 0; i < ids.length; i++) {
+        await repo.put('examQuestions', `${exam.id}:${ids[i]}`, { examId: exam.id, questionId: ids[i], order: i });
+      }
+    };
     // Thay tập câu của bộ đề (ghép thủ công ở màn Sửa): câu
     // phải thuộc đúng chủ đề của bộ đề, thay toàn bộ liên kết cũ.
     if (questionIds !== undefined) {
@@ -97,12 +106,23 @@ router.patch('/exams/:id', async (req, res, next) => {
       if (ids.some((id) => !ownIds.has(id))) {
         throw new ApiError(400, 'VALIDATION_ERROR', 'Có câu hỏi không thuộc chủ đề này');
       }
-      for (const link of await repo.all('examQuestions')) {
-        if (link.examId === exam.id) await repo.del('examQuestions', `${exam.id}:${link.questionId}`);
+      await thayTapCau(ids);
+    }
+    // Trích ngẫu nhiên lại ở màn Sửa: rút tập câu mới từ kho
+    // của chủ đề theo số lượng từng mức (trước đây PATCH chỉ
+    // nhận tên nên số câu đặt ở tab này bị bỏ qua lặng lẽ).
+    if (counts !== undefined) {
+      const pool = (await repo.all('questions')).filter((q) => q.topicId === exam.topicId);
+      const newIds = [];
+      for (const [diff, n] of Object.entries(counts)) {
+        const ofDiff = fisherYates(pool.filter((q) => q.difficulty === diff).map((q) => q.id));
+        if (ofDiff.length < n) {
+          throw new ApiError(400, 'VALIDATION_ERROR', `Kho chỉ có ${ofDiff.length} câu mức ${diff}, không đủ ${n} câu`);
+        }
+        newIds.push(...ofDiff.slice(0, n));
       }
-      for (let i = 0; i < ids.length; i++) {
-        await repo.put('examQuestions', `${exam.id}:${ids[i]}`, { examId: exam.id, questionId: ids[i], order: i });
-      }
+      if (!newIds.length) throw new ApiError(400, 'VALIDATION_ERROR', 'Bộ đề phải có ít nhất 1 câu hỏi');
+      await thayTapCau(newIds);
     }
     await repo.put('exams', exam.id, exam);
     ok(res, await examView(exam), 'Đã sửa bộ đề');

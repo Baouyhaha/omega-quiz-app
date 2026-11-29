@@ -104,6 +104,15 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
         _cauThatDaChon
           ..clear()
           ..addAll(ids.where((id) => _khoCauHoi!.any((q) => q['id'] == id)));
+        // Điền sẵn cơ cấu hiện tại của bộ đề vào 3 ô Trích
+        // ngẫu nhiên, để muốn rút lại bao nhiêu câu thì sửa
+        // ngay trên số đang có.
+        int dem(String muc) => _khoCauHoi!
+            .where((q) => ids.contains(q['id']) && q['difficulty'] == muc)
+            .length;
+        _deController.text = '${dem('easy')}';
+        _tbController.text = '${dem('medium')}';
+        _khoController.text = '${dem('hard')}';
       });
     } on ApiException {
       // Không nạp được câu hiện tại: phần ghép tay để trống,
@@ -159,6 +168,39 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
           return;
         }
         body['questionIds'] = _cauThatDaChon.toList();
+      }
+      // Trích ngẫu nhiên ở chế độ Sửa: gửi số lượng từng mức,
+      // API rút lại tập câu mới (trước đây tab này ở màn Sửa
+      // chỉ lưu tên, số câu đặt vào bị bỏ qua lặng lẽ).
+      if (_cachTao == 0) {
+        if (_tongNgauNhien <= 0) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Tổng số câu phải lớn hơn 0')),
+          );
+          return;
+        }
+        if (_khoCauHoi != null) {
+          final xin = {
+            'easy': int.tryParse(_deController.text) ?? 0,
+            'medium': int.tryParse(_tbController.text) ?? 0,
+            'hard': int.tryParse(_khoController.text) ?? 0,
+          };
+          for (final muc in xin.keys) {
+            if (xin[muc]! > _coTheoMuc(muc)) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                    content: Text(
+                        'Kho chỉ có ${_coTheoMuc(muc)} câu mức ${_nhanMucDo(muc)} — giảm số lượng hoặc thêm câu hỏi')),
+              );
+              return;
+            }
+          }
+        }
+        body['counts'] = {
+          'easy': int.tryParse(_deController.text) ?? 0,
+          'medium': int.tryParse(_tbController.text) ?? 0,
+          'hard': int.tryParse(_khoController.text) ?? 0,
+        };
       }
       setState(() => _dangTao = true);
       try {
