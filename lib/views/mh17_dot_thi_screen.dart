@@ -120,7 +120,7 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
           padding: const EdgeInsets.all(16),
           children: [
             const SizedBox(height: 96),
-            const Center(
+            Center(
               child: Text(
                   loc == null
                       ? 'Chưa có đợt thi nào.'
