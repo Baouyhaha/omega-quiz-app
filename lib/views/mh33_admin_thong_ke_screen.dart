@@ -36,10 +36,8 @@ import 'mh33_admin_thong_ke_mock.dart';
 //   - Tài khoản gian lận: GET /admin/stats/violations — tổng vi
 //     phạm, số lượt bị tự nộp, chi tiết từng lượt (T39 bước 3).
 //     Nút "Xem" mở hộp thoại chi tiết từng lượt làm.
-//   - Biểu đồ lượt làm theo ngày VẪN LÀ MOCK (mockChartBars
-//     trong file mock): API chưa có endpoint trả lượt làm theo
-//     ngày, nên không bịa số thật cho chỗ này. Khi quay video
-//     bằng chứng T39 thì giải thích chỗ đó.
+//   - Biểu đồ lượt làm theo ngày: số THẬT từ GET /admin/stats
+//     (attemptsByDay, 7 ngày gần nhất) — đã thay dữ liệu giả cũ.
 // Chức năng thật sẽ nối ở task nào:
 //   - T39 (thống kê theo API): đã nối đủ 3 thẻ tổng + 2 bảng +
 //     danh sách gian lận, xem hàm _loadStats. Kiến trúc: app gọi
@@ -69,6 +67,26 @@ class Mh33AdminThongKeScreen extends StatefulWidget {
 class _Mh33AdminThongKeScreenState
     extends State<Mh33AdminThongKeScreen> {
   ApiAdminStats? _stats;
+
+  /// Cột biểu đồ lượt làm 7 ngày từ số liệu thật (trước đây là
+  /// dữ liệu giả cũ). Cột cao nhất = 116px.
+  List<MockChartBar> get _chartBars {
+    final days = _stats?.attemptsByDay ?? const <ApiDayAttempts>[];
+    var maxCount = 0;
+    for (final d in days) {
+      if (d.count > maxCount) maxCount = d.count;
+    }
+    return [
+      for (final d in days)
+        MockChartBar(
+          day: d.label,
+          value: d.count,
+          height: maxCount == 0
+              ? 4
+              : (116.0 * d.count / maxCount).clamp(8.0, 116.0),
+        ),
+    ];
+  }
   List<ApiExamStats> _examStats = [];
   List<ApiTopicStats> _topicStats = [];
   List<ApiViolationUser> _violationUsers = [];
@@ -322,7 +340,7 @@ class _Mh33AdminThongKeScreenState
                                 style: kHeadingStyle,
                               ),
                               const SizedBox(height: 5),
-                              const _ChartCard(),
+                              _ChartCard(bars: _chartBars),
                               // Thẻ biểu đồ -> tiêu đề bảng bộ đề: 16px.
                               const SizedBox(height: 16),
 
@@ -431,7 +449,9 @@ class _SystemStatCard extends StatelessWidget {
 /// VẪN LÀ MOCK — API chưa có endpoint lượt làm theo ngày.
 /// Chỉ dùng ở MH-33 nên để trong file màn hình này.
 class _ChartCard extends StatelessWidget {
-  const _ChartCard();
+  const _ChartCard({required this.bars});
+
+  final List<MockChartBar> bars;
 
   @override
   Widget build(BuildContext context) {
@@ -453,14 +473,14 @@ class _ChartCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              for (int i = 0; i < mockChartBars.length; i++) ...[
+              for (int i = 0; i < bars.length; i++) ...[
                 if (i > 0) const SizedBox(width: 32),
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.end,
                     children: [
                       Text(
-                        '${mockChartBars[i].value}',
+                        '${bars[i].value}',
                         style: kChartValueStyle,
                       ),
                       // Giá trị -> cột: hộp giá trị trong Figma
@@ -471,7 +491,7 @@ class _ChartCard extends StatelessWidget {
                       const SizedBox(height: 8),
                       Container(
                         width: kChartBarWidth,
-                        height: mockChartBars[i].height,
+                        height: bars[i].height,
                         decoration: const BoxDecoration(
                           color: kPrimary,
                           borderRadius: BorderRadius.vertical(
@@ -495,11 +515,11 @@ class _ChartCard extends StatelessWidget {
           const SizedBox(height: 4),
           Row(
             children: [
-              for (int i = 0; i < mockChartBars.length; i++) ...[
+              for (int i = 0; i < bars.length; i++) ...[
                 if (i > 0) const SizedBox(width: 32),
                 Expanded(
                   child: Text(
-                    mockChartBars[i].day,
+                    bars[i].day,
                     style: kQuestionPreviewStyle,
                     textAlign: TextAlign.center,
                   ),

@@ -40,25 +40,3 @@ class MockQuestionDraft {
 }
 
 /// Cau hoi mau theo task (frame MH-23): dap an dung la B ("4").
-const MockQuestionDraft mockQuestionDraft = MockQuestionDraft(
-  content: 'Đạo hàm của f(x) = x² tại x = 2?',
-  answers: ['2', '4', '8', '0'],
-  correctIndex: 1,
-  difficulty: 'Trung bình',
-  timeSeconds: 30,
-  points: 10,
-  hint: "Nhớ công thức (x²)' = 2x",
-  explanation: "f'(x) = 2x nên f'(2) = 4",
-);
-
-/// Ban trong de tao cau hoi moi (che do Soan, chua dien gi).
-const MockQuestionDraft mockQuestionDraftEmpty = MockQuestionDraft(
-  content: '',
-  answers: ['', '', '', ''],
-  correctIndex: 1,
-  difficulty: 'Trung bình',
-  timeSeconds: 30,
-  points: 10,
-  hint: '',
-  explanation: '',
-);

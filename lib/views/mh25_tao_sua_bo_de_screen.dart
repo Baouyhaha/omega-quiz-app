@@ -16,28 +16,16 @@ import '../widgets/nut_chinh_widget.dart';
 //         2 thẻ chọn cách tạo dạng radio, 3 ô số lượng theo mức độ
 //         Dễ 8 / Trung bình 8 / Khó 4, tổng 20 câu, nút Tạo bộ đề
 //         dính đáy màn hình)
-// Dữ liệu giả: _mockCauHoi ngay dưới đây (chỉ hiện khi chọn
-//             Ghép thủ công ở bản xem thử chưa gắn chủ đề)
 // Chức năng thật: ĐÃ nối ở T20 — có topicId thì tạo thật qua
 //             POST topics/{topicId}/exams (ngẫu nhiên theo số câu
 //             từng mức, hoặc ghép thủ công từ kho câu của chủ đề);
 //             có examId (vào từ Sửa) thì chỉ PATCH lại tên bộ đề.
 // ============================================================
 
-// MOCK: vai cau hoi cua chu de Toan cao cap de ghep thu cong
-const _mockCauHoi = [
-  {'noiDung': 'Đạo hàm của hàm số f(x) = x² là gì?', 'mucDo': 'Dễ'},
-  {'noiDung': 'Giới hạn lim (x→0) sin(x)/x bằng bao nhiêu?', 'mucDo': 'Trung bình'},
-  {'noiDung': 'Tích phân ∫(0→1) x·e^x dx bằng bao nhiêu?', 'mucDo': 'Khó'},
-  {'noiDung': 'Định thức của ma trận [[1,2],[3,4]] bằng bao nhiêu?', 'mucDo': 'Dễ'},
-  {'noiDung': 'Nghiệm của phương trình vi phân y\' = 2y là gì?', 'mucDo': 'Khó'},
-];
-
 class Mh25TaoSuaBoDeScreen extends StatefulWidget {
   const Mh25TaoSuaBoDeScreen({super.key, this.topicId, this.examId, this.tenCoSan});
 
-  /// Chủ đề sẽ chứa bộ đề (vào từ MH-07 của chủ sở hữu). Để trống
-  /// khi chạy bản giao diện xem thử — khi đó dùng dữ liệu mẫu.
+  /// Chủ đề sẽ chứa bộ đề (vào từ MH-07 của chủ sở hữu).
   final String? topicId;
 
   /// Mã bộ đề khi vào từ nút Sửa ở MH-08: màn chuyển sang lưu tên.
@@ -53,7 +41,6 @@ class Mh25TaoSuaBoDeScreen extends StatefulWidget {
 class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
   // 0: trich ngau nhien, 1: ghep thu cong
   int _cachTao = 0;
-  final Set<int> _cauDaChon = {0, 1};
   final _tenController = TextEditingController();
   final _deController = TextEditingController(text: '8');
   final _tbController = TextEditingController(text: '8');
@@ -336,27 +323,13 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
                       ),
                     ),
                 ] else ...[
-                  Text(
-                    'Chọn câu hỏi (đã chọn ${_cauDaChon.length}/${_mockCauHoi.length})',
-                    style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
+                  // Chưa tải được kho thật: báo rõ, tuyệt đối
+                  // không hiện câu hỏi giả như trước.
+                  const Text(
+                    'Chưa tải được kho câu hỏi của chủ đề này. Kiểm tra API đã chạy chưa rồi mở lại màn hình.',
+                    style: TextStyle(
+                        color: kError, fontWeight: FontWeight.w700),
                   ),
-                  const SizedBox(height: 8),
-                  for (var i = 0; i < _mockCauHoi.length; i++)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      child: CheckboxListTile(
-                        value: _cauDaChon.contains(i),
-                        onChanged: (v) => setState(() {
-                          if (v == true) {
-                            _cauDaChon.add(i);
-                          } else {
-                            _cauDaChon.remove(i);
-                          }
-                        }),
-                        title: Text(_mockCauHoi[i]['noiDung']!),
-                        subtitle: Text('Mức độ: ${_mockCauHoi[i]['mucDo']}'),
-                      ),
-                    ),
                 ],
               ],
             ),

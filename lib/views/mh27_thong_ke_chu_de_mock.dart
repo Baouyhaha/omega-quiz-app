@@ -4,7 +4,6 @@
 import 'package:flutter/material.dart';
 
 /// Ten chu de hien o tieu de, theo task.
-const String mockTopicTitle = 'Toán cao cấp';
 
 /// Mot the thong ke tong (gia tri + nhan).
 class MockStatCard {
@@ -25,23 +24,6 @@ class MockStatCard {
 }
 
 /// 3 the thong ke theo task.
-const List<MockStatCard> mockStatCards = [
-  MockStatCard(
-    value: '128',
-    label: 'Tổng lượt làm',
-    color: Color(0xFF6C4CF1),
-  ),
-  MockStatCard(
-    value: '7.2',
-    label: 'Điểm trung bình',
-    color: Color(0xFF118AB2),
-  ),
-  MockStatCard(
-    value: '68%',
-    label: 'Tỉ lệ đúng',
-    color: Color(0xFF2FBF71),
-  ),
-];
 
 /// Ti le dung cua mot bo de.
 class MockExamStat {
@@ -55,10 +37,6 @@ class MockExamStat {
 }
 
 /// 2 bo de theo task.
-const List<MockExamStat> mockExamStats = [
-  MockExamStat(name: 'Giữa kỳ — Đạo hàm', percent: 0.72),
-  MockExamStat(name: 'Cuối kỳ — Tích phân', percent: 0.61),
-];
 
 /// Mot thanh vien tich cuc.
 class MockActiveMember {
@@ -91,21 +69,3 @@ class MockActiveMember {
 }
 
 /// 2 thanh vien tich cuc theo task.
-const List<MockActiveMember> mockActiveMembers = [
-  MockActiveMember(
-    name: 'Uy',
-    initial: 'U',
-    avatarColor: Color(0xFF6C4CF1),
-    rank: 'Hạng Hổ',
-    points: 1250,
-    attempts: 24,
-  ),
-  MockActiveMember(
-    name: 'Danh',
-    initial: 'D',
-    avatarColor: Color(0xFF2FBF71),
-    rank: 'Hạng Chó',
-    points: 1000,
-    attempts: 18,
-  ),
-];

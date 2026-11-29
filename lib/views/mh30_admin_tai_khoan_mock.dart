@@ -44,38 +44,7 @@ class MockAdminAccount {
 }
 
 /// 3 tai khoan theo task.
-const List<MockAdminAccount> mockAdminAccounts = [
-  MockAdminAccount(
-    name: 'Danh',
-    initial: 'D',
-    avatarColor: Color(0xFF6C4CF1),
-    role: 'user',
-    plan: 'Dùng thử',
-    status: MockAccountStatus.active,
-    action: MockAccountAction.lock,
-  ),
-  MockAdminAccount(
-    name: 'Uy',
-    initial: 'U',
-    avatarColor: Color(0xFF118AB2),
-    role: 'admin',
-    plan: 'Thuê bao',
-    status: MockAccountStatus.active,
-    action: MockAccountAction.none,
-  ),
-  MockAdminAccount(
-    name: 'Thịnh',
-    initial: 'T',
-    avatarColor: Color(0xFF06D6A0),
-    role: 'user',
-    plan: 'Miễn phí',
-    status: MockAccountStatus.locked,
-    action: MockAccountAction.unlock,
-  ),
-];
 
 /// So tai khoan dang hien trong danh sach.
-const int mockShownAccountCount = 3;
 
 /// Tong so tai khoan.
-const int mockTotalAccountCount = 128;

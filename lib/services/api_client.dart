@@ -40,7 +40,7 @@ class ApiClient {
 
   Map<String, String> get _headers => {
         'Content-Type': 'application/json',
-        'Authorization': 'Bearer ${_token ?? Session.token ?? 'dev:danh'}',
+        'Authorization': 'Bearer ${_token ?? Session.token ?? ''}',
       };
 
   /// GET, trả về phần `data` trong envelope {success, message, data}.

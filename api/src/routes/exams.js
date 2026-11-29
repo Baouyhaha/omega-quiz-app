@@ -41,8 +41,16 @@ router.post('/topics/:id/exams', async (req, res, next) => {
         questionIds.push(...ofDiff.slice(0, n));
       }
     } else {
-      questionIds = b.questionIds || [];
+      questionIds = [...new Set(b.questionIds || [])];
       if (!questionIds.length) throw new ApiError(400, 'VALIDATION_ERROR', 'Cần chọn ít nhất 1 câu hỏi');
+      // Câu ghép tay phải thuộc ĐÚNG chủ đề này — trước đây
+      // không kiểm tra nên câu của chủ đề khác (kể cả chủ đề
+      // riêng tư của người khác) cũng chèn vào bộ đề được.
+      const ownIds = new Set(
+        (await repo.all('questions')).filter((q) => q.topicId === topic.id).map((q) => q.id));
+      if (questionIds.some((id) => !ownIds.has(id))) {
+        throw new ApiError(400, 'VALIDATION_ERROR', 'Có câu hỏi không thuộc chủ đề này');
+      }
     }
     const exam = {
       id: newId('exam'), topicId: topic.id, ownerId: req.user.uid,
@@ -90,27 +98,6 @@ router.patch('/exams/:id/settings', async (req, res, next) => {
     Object.assign(exam.settings, req.body || {});
     await repo.put('exams', exam.id, exam);
     ok(res, await examView(exam), 'Đã lưu cài đặt');
-  } catch (e) { next(e); }
-});
-
-router.delete('/exams/:id', async (req, res, next) => {
-  try {
-    const exam = await repo.get('exams', req.params.id);
-    if (!exam) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy bộ đề');
-    assertTopicWritable(await requireTopicOwner(req, exam.topicId));
-    // Xóa kèm: liên kết câu hỏi, lượt làm và mục yêu thích của bộ đề.
-    // Đợt thi (contests) đã chốt danh sách câu riêng nên không bị ảnh hưởng.
-    for (const x of (await repo.all('examQuestions')).filter((x) => x.examId === exam.id)) {
-      await repo.del('examQuestions', `${x.examId}:${x.questionId}`);
-    }
-    for (const a of (await repo.all('attempts')).filter((a) => a.examId === exam.id)) {
-      await repo.del('attempts', a.id);
-    }
-    for (const f of (await repo.all('favorites')).filter((f) => f.examId === exam.id)) {
-      await repo.del('favorites', `${f.userId}:${f.examId}`);
-    }
-    await repo.del('exams', exam.id);
-    ok(res, { deleted: true }, 'Đã xóa bộ đề');
   } catch (e) { next(e); }
 });
 

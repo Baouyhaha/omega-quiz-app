@@ -338,8 +338,26 @@ class ApiAdminPlan {
 }
 
 /// So tong tra ve tu GET /admin/stats.
+/// Lượt làm đã nộp trong một ngày (GET /admin/stats ->
+/// attemptsByDay): nhãn thứ (T2..CN) + số lượt — cho biểu đồ
+/// 7 ngày ở MH-33.
+class ApiDayAttempts {
+  const ApiDayAttempts({required this.label, required this.count});
+
+  factory ApiDayAttempts.fromJson(Map<String, dynamic> json) {
+    return ApiDayAttempts(
+      label: json['label'] as String? ?? '',
+      count: (json['count'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  final String label;
+  final int count;
+}
+
 class ApiAdminStats {
   const ApiAdminStats({
+    required this.attemptsByDay,
     required this.totalUsers,
     required this.totalTopics,
     required this.totalQuestions,
@@ -351,6 +369,9 @@ class ApiAdminStats {
 
   factory ApiAdminStats.fromJson(Map<String, dynamic> json) {
     return ApiAdminStats(
+      attemptsByDay: (json['attemptsByDay'] as List<dynamic>? ?? const [])
+          .map((e) => ApiDayAttempts.fromJson(e as Map<String, dynamic>))
+          .toList(),
       totalUsers: json['totalUsers'] as int? ?? 0,
       totalTopics: json['totalTopics'] as int? ?? 0,
       totalQuestions: json['totalQuestions'] as int? ?? 0,
@@ -361,6 +382,7 @@ class ApiAdminStats {
     );
   }
 
+  final List<ApiDayAttempts> attemptsByDay;
   final int totalUsers;
   final int totalTopics;
   final int totalQuestions;

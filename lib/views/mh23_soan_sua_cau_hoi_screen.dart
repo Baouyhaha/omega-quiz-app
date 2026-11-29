@@ -18,13 +18,9 @@ import 'mh23_soan_sua_cau_hoi_mock.dart';
 //     validate không đạt thì ở lại và báo đỏ.
 //   - Nút quay lại "<" -> quay về màn hình trước.
 //   - Không có thanh điều hướng dưới trong task.
-// Dữ liệu giả đang dùng ở đâu:
-//   - File mh23_soan_sua_cau_hoi_mock.dart, biến mockQuestionDraft
-//     (câu mẫu theo task, đáp án đúng là B) và mockQuestionDraftEmpty
-//     (bản trống để soạn mới). Chỉ dùng khi mở màn hình không kèm
-//     câu hỏi (chạy thử độc lập); MH-22 mở sửa thì điền từ câu
-//     hỏi thật lấy từ API.
-//   - Khối dữ liệu đó có ghi chú // MOCK: ở dòng đầu.
+// Dữ liệu: form điền từ câu hỏi thật lấy từ API (MH-22 mở sửa
+//   truyền sang). Không có câu hỏi đi kèm thì form TRỐNG (bản
+//   nháp trống mockQuestionDraftEmpty) — câu mẫu giả cũ đã bỏ.
 // Chức năng thật sẽ nối ở task nào:
 //   - T18 bước 1 (đã làm ở file này): validate form — nội dung và
 //     4 đáp án không được trống, đáp án đúng đang chọn phải có nội
@@ -75,10 +71,9 @@ class Mh23SoanSuaCauHoiScreen extends StatefulWidget {
 
 class _Mh23SoanSuaCauHoiScreenState
     extends State<Mh23SoanSuaCauHoiScreen> {
-  // Dữ liệu mẫu theo task: sửa thì lấy bản đã điền, soạn mới thì lấy bản trống.
-  // MH-22 mở sửa thì ưu tiên câu hỏi thật (existing) thay cho mẫu.
-  MockQuestionDraft get _draft =>
-      widget.isEdit ? mockQuestionDraft : mockQuestionDraftEmpty;
+  // Không có câu hỏi thật đi kèm thì form luôn TRỐNG — trước
+  // đây chế độ Sửa tự điền sẵn một câu mẫu giả vào form.
+  MockQuestionDraft get _draft => mockQuestionDraftEmpty;
 
   /// Key của Form — dùng để chạy validate khi bấm Lưu.
   final _formKey = GlobalKey<FormState>();

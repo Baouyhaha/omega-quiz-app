@@ -53,22 +53,3 @@ class MockPlanHistory {
 }
 
 /// Tai khoan Danh theo task.
-const MockAccountDetail mockAccountDetail = MockAccountDetail(
-  name: 'Danh',
-  initial: 'D',
-  email: 'danh@gmail.com',
-  role: 'user',
-  status: 'Đang hoạt động',
-  planName: 'Dùng thử',
-  planExpiry: 'Hết hạn 28/11/2026 — còn 7 ngày',
-  planHistory: [
-    MockPlanHistory(
-      date: '21/11',
-      action: 'Kích hoạt dùng thử 7 ngày',
-    ),
-    MockPlanHistory(
-      date: '21/11',
-      action: 'Tạo tài khoản mới',
-    ),
-  ],
-);

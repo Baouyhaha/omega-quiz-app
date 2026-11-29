@@ -25,27 +25,5 @@ class MockPlan {
 }
 
 /// 2 goi theo task.
-const List<MockPlan> mockPlans = [
-  MockPlan(
-    name: 'Gói 30 ngày',
-    limits: [
-      MockPlanLimit(label: 'Giá (đ)', value: '49000'),
-      MockPlanLimit(label: 'Thời hạn', value: '30 ngày'),
-      MockPlanLimit(label: 'Chủ đề tối đa', value: '999'),
-      MockPlanLimit(label: 'Thành viên/chủ đề', value: '999'),
-      MockPlanLimit(label: 'Câu hỏi/chủ đề', value: '999'),
-    ],
-  ),
-  MockPlan(
-    name: 'Gói miễn phí',
-    limits: [
-      MockPlanLimit(label: 'Chủ đề tối đa', value: '1'),
-      MockPlanLimit(label: 'Bộ đề/chủ đề', value: '2'),
-      MockPlanLimit(label: 'Thành viên/chủ đề', value: '10'),
-    ],
-  ),
-];
 
 /// Ghi chu duoi nut luu theo task.
-const String mockPlanNote =
-    'Thay đổi chỉ áp dụng cho lượt đăng ký mới.';

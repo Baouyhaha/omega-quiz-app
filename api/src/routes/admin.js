@@ -76,7 +76,22 @@ router.put('/plans/:id', async (req, res, next) => {
 router.get('/stats', async (req, res, next) => {
   try {
     const attempts = await repo.all('attempts');
+    // Lượt làm theo ngày (7 ngày gần nhất, gom theo ngày UTC của
+    // submittedAt) — cho biểu đồ ở MH-33, thay dữ liệu giả cũ.
+    const labels = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
+    const now = new Date();
+    const attemptsByDay = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() - i));
+      const key = d.toISOString().slice(0, 10);
+      attemptsByDay.push({
+        date: key,
+        label: labels[d.getUTCDay()],
+        count: attempts.filter((a) => a.submittedAt && a.submittedAt.slice(0, 10) === key).length,
+      });
+    }
     ok(res, {
+      attemptsByDay,
       totalUsers: await repo.count('users'),
       totalTopics: await repo.count('topics'),
       totalQuestions: await repo.count('questions'),

@@ -153,6 +153,10 @@ router.post('/battles', async (req, res, next) => {
     const { topicId, questionCount } = req.body || {};
     const topic = await repo.get('topics', topicId);
     if (!topic) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy chủ đề');
+    // Phải có quyền xem chủ đề mới được rút câu của nó ra đấu —
+    // trước đây ai cũng tạo phòng bằng chủ đề riêng tư của
+    // người khác được, nội dung câu hỏi lọt ra ngoài.
+    await assertTopicAccess(req, topic);
     const n = Math.min(50, Math.max(1, Number(questionCount) || 10));
     const pool = (await repo.all('questions')).filter((q) => q.topicId === topicId).map((q) => q.id);
     if (pool.length < n) throw new ApiError(400, 'VALIDATION_ERROR', `Chủ đề chỉ có ${pool.length} câu, không đủ ${n} câu`);

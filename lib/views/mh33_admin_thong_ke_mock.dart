@@ -23,23 +23,6 @@ class MockSystemStat {
 }
 
 /// 3 the thong ke tong theo task.
-const List<MockSystemStat> mockSystemStats = [
-  MockSystemStat(
-    value: '128',
-    label: 'Tổng tài khoản',
-    color: Color(0xFF6C4CF1),
-  ),
-  MockSystemStat(
-    value: '45',
-    label: 'Tổng chủ đề',
-    color: Color(0xFF6C4CF1),
-  ),
-  MockSystemStat(
-    value: '1.240',
-    label: 'Tổng lượt làm',
-    color: Color(0xFF6C4CF1),
-  ),
-];
 
 /// Mot cot trong bieu do luot lam theo ngay.
 class MockChartBar {
@@ -61,13 +44,6 @@ class MockChartBar {
 }
 
 /// 5 cot bieu do theo task.
-const List<MockChartBar> mockChartBars = [
-  MockChartBar(day: 'T2', value: 18, height: 36),
-  MockChartBar(day: 'T3', value: 24, height: 56),
-  MockChartBar(day: 'T4', value: 32, height: 76),
-  MockChartBar(day: 'T5', value: 41, height: 96),
-  MockChartBar(day: 'T6', value: 52, height: 116),
-];
 
 /// Mot tai khoan gian lan theo task.
 class MockCheatAccount {
@@ -92,9 +68,3 @@ class MockCheatAccount {
 }
 
 /// 1 tai khoan gian lan theo task.
-const MockCheatAccount mockCheatAccount = MockCheatAccount(
-  name: 'An',
-  avatarLetter: 'A',
-  avatarColor: Color(0xFFFF5A5F),
-  violationText: '12 lần vi phạm',
-);
