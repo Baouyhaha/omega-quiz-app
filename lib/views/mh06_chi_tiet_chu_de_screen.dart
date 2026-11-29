@@ -11,6 +11,7 @@ import 'mh08_chi_tiet_bo_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
 import 'mh21_quan_ly_thanh_vien_screen.dart';
 import 'mh22_quan_ly_cau_hoi_screen.dart';
+import 'mh27_thong_ke_chu_de_screen.dart';
 
 class Mh06ChiTietChuDeScreen extends StatefulWidget {
   final Topic topic;
@@ -154,6 +155,16 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   // Mở MH-22 Quản lý câu hỏi của ĐÚNG chủ đề đang xem (trước
   // đây không màn nào mở tới MH-22, mà route mặc định lại trỏ
   // vào topic_anh nên trang tạo câu hỏi coi như mất tích).
+  // Mở MH-27 Thống kê chủ đề (số liệu thật từ API).
+  void _moThongKeChuDe() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Mh27ThongKeChuDeScreen(topicId: _topic.id),
+      ),
+    );
+  }
+
   Future<void> _moQuanLyCauHoi() async {
     await Navigator.push(
       context,
@@ -478,6 +489,25 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
                 ),
                 child: const Text(
                   'Ngân hàng câu hỏi',
+                  style: TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              height: 48,
+              width: double.infinity,
+              child: OutlinedButton(
+                onPressed: _moThongKeChuDe,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: kPrimary,
+                  side: const BorderSide(color: kPrimary),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'Thống kê chủ đề',
                   style: TextStyle(fontWeight: FontWeight.w700),
                 ),
               ),

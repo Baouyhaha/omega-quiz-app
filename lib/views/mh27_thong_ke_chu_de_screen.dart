@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../core/dinh_api.dart';
 import '../core/dinh_theme.dart';
 import 'mh27_thong_ke_chu_de_mock.dart';
 
@@ -36,7 +37,11 @@ import 'mh27_thong_ke_chu_de_mock.dart';
 /// Màn hình MH-27: thống kê của một chủ đề — 3 thẻ tổng,
 /// tỉ lệ đúng theo bộ đề và thành viên tích cực.
 class Mh27ThongKeChuDeScreen extends StatefulWidget {
-  const Mh27ThongKeChuDeScreen({super.key});
+  const Mh27ThongKeChuDeScreen({super.key, this.topicId = 'topic_anh'});
+
+  /// Chủ đề cần thống kê — MH-06 truyền đúng chủ đề đang xem;
+  /// mở qua route không kèm arguments thì dùng mặc định cũ.
+  final String topicId;
 
   @override
   State<Mh27ThongKeChuDeScreen> createState() =>
@@ -48,6 +53,101 @@ class _Mh27ThongKeChuDeScreenState
   // Tab đang chọn ở thanh điều hướng dưới. -1 = chưa mục nào được
   // chọn, đúng như task (cả 5 mục đều xám #9A94B8 lúc mở màn).
   int _selectedIndex = -1;
+
+  // Dữ liệu thật từ GET topics/:id/stats (nối tối 29/11 — trước
+  // đây màn này hiện toàn dữ liệu giả trong file mock).
+  bool _loading = true;
+  String? _error;
+  String _topicName = '';
+  List<MockStatCard> _cards = const [];
+  List<MockExamStat> _examStats = const [];
+  List<MockActiveMember> _members = const [];
+
+  static const _palette = [
+    Color(0xFF6C4CF1),
+    Color(0xFF2FBF71),
+    Color(0xFF118AB2),
+    Color(0xFFFF9F1C),
+    Color(0xFFEF476F),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final d = await DinhApi.fetchTopicStats(widget.topicId);
+      if (!mounted) return;
+      final avg = (d['averageScore'] as num?)?.toDouble() ?? 0;
+      final rate = (d['correctRate'] as num?)?.toDouble() ?? 0;
+      final rawMembers = d['activeMembers'] as List<dynamic>? ?? [];
+      setState(() {
+        _topicName = d['topicName'] as String? ?? '';
+        _cards = [
+          MockStatCard(
+            value: '${d['totalAttempts'] ?? 0}',
+            label: 'Tổng lượt làm',
+            color: const Color(0xFF6C4CF1),
+          ),
+          MockStatCard(
+            value: avg.toStringAsFixed(1),
+            label: 'Điểm trung bình',
+            color: const Color(0xFF118AB2),
+          ),
+          MockStatCard(
+            value: '${(rate * 100).round()}%',
+            label: 'Tỉ lệ đúng',
+            color: const Color(0xFF2FBF71),
+          ),
+        ];
+        _examStats = [
+          for (final e in (d['examStats'] as List<dynamic>? ?? []))
+            _examFromJson(e as Map<String, dynamic>),
+        ];
+        _members = [
+          for (int i = 0; i < rawMembers.length; i++)
+            _memberFromJson(rawMembers[i] as Map<String, dynamic>, i),
+        ];
+        _loading = false;
+      });
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _error = e.message;
+        _loading = false;
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = 'Không tải được thống kê. Kiểm tra server đã chạy chưa.';
+        _loading = false;
+      });
+    }
+  }
+
+  MockExamStat _examFromJson(Map<String, dynamic> m) => MockExamStat(
+        name: m['name'] as String? ?? '',
+        percent: (m['correctRate'] as num?)?.toDouble() ?? 0,
+      );
+
+  MockActiveMember _memberFromJson(Map<String, dynamic> m, int i) {
+    final name = m['name'] as String? ?? '';
+    return MockActiveMember(
+      name: name,
+      initial: name.isEmpty ? '?' : name[0].toUpperCase(),
+      avatarColor: _palette[i % _palette.length],
+      rank: 'Hạng ${m['animalRank']}',
+      points: (m['rankScore'] as num?)?.toInt() ?? 0,
+      attempts: (m['attempts'] as num?)?.toInt() ?? 0,
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +175,7 @@ class _Mh27ThongKeChuDeScreenState
                   ),
                   const SizedBox(width: 22),
                   Text(
-                    'Thống kê — $mockTopicTitle',
+                    'Thống kê — $_topicName',
                     style: kPageTitleStyle,
                   ),
                 ],
@@ -84,7 +184,26 @@ class _Mh27ThongKeChuDeScreenState
 
             // --- Nội dung: cuộn được nếu màn hình nhỏ ---
             Expanded(
-              child: SingleChildScrollView(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? Center(
+                          child: Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(_error!, textAlign: TextAlign.center),
+                                const SizedBox(height: 12),
+                                OutlinedButton(
+                                  onPressed: _load,
+                                  child: const Text('Thử lại'),
+                                ),
+                              ],
+                            ),
+                          ),
+                        )
+                      : SingleChildScrollView(
                 padding: const EdgeInsets.symmetric(
                   horizontal: kSpacing20,
                 ),
@@ -98,9 +217,9 @@ class _Mh27ThongKeChuDeScreenState
                     // 3 thẻ thống kê, thẻ cách nhau 12px theo task.
                     Row(
                       children: [
-                        for (int i = 0; i < mockStatCards.length; i++) ...[
+                        for (int i = 0; i < _cards.length; i++) ...[
                           if (i > 0) const SizedBox(width: 12),
-                          Expanded(child: _StatCard(card: mockStatCards[i])),
+                          Expanded(child: _StatCard(card: _cards[i])),
                         ],
                       ],
                     ),
@@ -111,12 +230,17 @@ class _Mh27ThongKeChuDeScreenState
                     const SizedBox(height: 5),
 
                     // 2 thẻ bộ đề, thẻ cách nhau 12px theo task.
-                    ...mockExamStats.map(
+                    ..._examStats.map(
                       (exam) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _ExamStatCard(exam: exam),
                       ),
                     ),
+                    if (_examStats.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text('Chủ đề chưa có bộ đề nào'),
+                      ),
                     // Thẻ bộ đề cuối -> tiêu đề "Thành viên tích cực":
                     // 16px theo task, trừ 12px padding dưới của thẻ
                     // cuối còn 4px.
@@ -129,12 +253,17 @@ class _Mh27ThongKeChuDeScreenState
                     const SizedBox(height: 5),
 
                     // 2 hàng thành viên, hàng cách nhau 12px theo task.
-                    ...mockActiveMembers.map(
+                    ..._members.map(
                       (member) => Padding(
                         padding: const EdgeInsets.only(bottom: 12),
                         child: _ActiveMemberRow(member: member),
                       ),
                     ),
+                    if (_members.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.only(bottom: 12),
+                        child: Text('Chưa có lượt làm bài nào'),
+                      ),
                     const SizedBox(height: 20),
                   ],
                 ),

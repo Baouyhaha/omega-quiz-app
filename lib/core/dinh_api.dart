@@ -625,6 +625,17 @@ class DinhApi {
   }
 
   /// #16 GET /topics/:id/questions — danh sach cau hoi cua chu de.
+  /// GET /topics/:id/stats — thống kê chủ đề cho MH-27 (UC24):
+  /// tổng lượt làm, điểm trung bình thang 10, tỉ lệ đúng, theo
+  /// bộ đề và thành viên tích cực. Chỉ chủ sở hữu gọi được.
+  static Future<Map<String, dynamic>> fetchTopicStats(String topicId) async {
+    final res = await http.get(
+      Uri.parse('${kDinhApiBaseUrl}topics/$topicId/stats'),
+      headers: _headers,
+    );
+    return _decode(res) as Map<String, dynamic>;
+  }
+
   static Future<List<ApiQuestion>> fetchQuestions(String topicId) async {
     final res = await http.get(
       Uri.parse('${kDinhApiBaseUrl}topics/$topicId/questions'),

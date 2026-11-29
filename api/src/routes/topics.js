@@ -1,7 +1,7 @@
 // UC04–UC08 chu de, thanh vien, loi moi, tim kiem
 const router = require('express').Router();
 const { repo } = require('../store');
-const { ok, ApiError, newId, nowISO } = require('../util');
+const { ok, ApiError, newId, nowISO, animalRank } = require('../util');
 const { authMiddleware, checkLimit, requireTopicOwner, assertTopicWritable } = require('../auth');
 
 async function topicView(t, uid) {
@@ -211,6 +211,59 @@ router.post('/invitations/:id/decline', async (req, res, next) => {
     inv.status = 'DECLINED';
     await repo.put('invitations', inv.id, inv);
     ok(res, { topicId: inv.topicId }, 'Đã từ chối lời mời');
+  } catch (e) { next(e); }
+});
+
+// Thống kê chủ đề cho chủ sở hữu (UC24, MH-27): tổng lượt làm,
+// điểm trung bình (thang 10), tỉ lệ đúng, tỉ lệ đúng theo từng
+// bộ đề và thành viên tích cực. Endpoint này ĐÃ có trong
+// API_CONTRACT mục 2.7 từ trước nhưng chưa từng được cài đặt —
+// bổ sung tối 29/11 khi nối MH-27 dữ liệu thật.
+router.get('/topics/:id/stats', async (req, res, next) => {
+  try {
+    const topic = await requireTopicOwner(req, req.params.id);
+    const exams = (await repo.all('exams')).filter((e) => e.topicId === topic.id);
+    const examIds = new Set(exams.map((e) => e.id));
+    const attempts = (await repo.all('attempts')).filter(
+      (a) => examIds.has(a.examId) && a.submittedAt && typeof a.percent === 'number');
+    const totalAttempts = attempts.length;
+    const sumPercent = attempts.reduce((sum, a) => sum + a.percent, 0);
+    const sumCorrect = attempts.reduce((sum, a) => sum + (a.correctCount || 0), 0);
+    const sumQuestions = attempts.reduce(
+      (sum, a) => sum + (a.questionIds ? a.questionIds.length : 0), 0);
+    const examStats = exams.map((e) => {
+      const ea = attempts.filter((a) => a.examId === e.id);
+      const eq = ea.reduce((sum, a) => sum + (a.questionIds ? a.questionIds.length : 0), 0);
+      const ec = ea.reduce((sum, a) => sum + (a.correctCount || 0), 0);
+      return {
+        examId: e.id, name: e.title, attempts: ea.length,
+        correctRate: eq ? Math.round((ec / eq) * 1000) / 1000 : 0,
+      };
+    }).sort((x, y) => y.attempts - x.attempts);
+    const byUser = new Map();
+    for (const a of attempts) byUser.set(a.userId, (byUser.get(a.userId) || 0) + 1);
+    const activeMembers = [];
+    for (const [uid, count] of [...byUser.entries()].sort((x, y) => y[1] - x[1]).slice(0, 5)) {
+      const u = await repo.get('users', uid);
+      if (!u) continue;
+      activeMembers.push({
+        uid, name: u.name,
+        animalRank: u.animalRank || animalRank(u.rankScore || 0),
+        rankScore: u.rankScore || 0, attempts: count,
+      });
+    }
+    const questions = (await repo.all('questions')).filter((q) => q.topicId === topic.id);
+    const members = (await repo.all('topicMembers')).filter((m) => m.topicId === topic.id);
+    ok(res, {
+      topicId: topic.id, topicName: topic.name,
+      totalAttempts,
+      averageScore: totalAttempts ? Math.round(sumPercent / totalAttempts) / 10 : 0,
+      correctRate: sumQuestions ? Math.round((sumCorrect / sumQuestions) * 1000) / 1000 : 0,
+      totalQuestions: questions.length,
+      totalExams: exams.length,
+      totalMembers: members.length,
+      examStats, activeMembers,
+    });
   } catch (e) { next(e); }
 });
 

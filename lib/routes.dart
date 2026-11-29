@@ -89,7 +89,12 @@ Map<String, WidgetBuilder> appRoutes() {
     },
     AppRoutes.mh25: (_) => const Mh25TaoSuaBoDeScreen(),
     AppRoutes.mh26: (_) => const Mh26CaiDatBoDeScreen(),
-    AppRoutes.mh27: (_) => const Mh27ThongKeChuDeScreen(),
+    AppRoutes.mh27: (context) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      return Mh27ThongKeChuDeScreen(
+        topicId: args is String ? args : 'topic_anh',
+      );
+    },
     AppRoutes.mh28: (_) => const Mh28DanhSachGoiScreen(),
     AppRoutes.mh29: (_) => const Mh29GoiCuaToiScreen(),
     AppRoutes.mh30: (_) => const AdminHostScreen(),
