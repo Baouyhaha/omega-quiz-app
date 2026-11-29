@@ -93,6 +93,8 @@ class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
 /// hiện ngay cả khi đang ở tab khác để người dùng biết có
 /// lời mời mới tới.
 class _IconHoSo extends StatelessWidget {
+  const _IconHoSo();
+
   @override
   Widget build(BuildContext context) {
     return ValueListenableBuilder<int>(
