@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../services/app_sync.dart';
 import '../viewmodels/trang_chu_viewmodel.dart';
 import 'mh02_trang_chu_screen.dart';
 import 'mh03_ho_so_screen.dart';
@@ -51,6 +52,9 @@ class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
           if (i == 0) {
             context.read<TrangChuViewModel>().taiTrangChu();
           }
+          // Các tab còn lại tự nghe sự kiện này và tải lại dữ
+          // liệu của mình (xem AppSync).
+          AppSync.instance.tabSelected(i);
           setState(() => _tab = i);
         },
         indicatorColor: kPrimary.withValues(alpha: 0.15),

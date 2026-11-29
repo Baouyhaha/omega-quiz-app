@@ -1,18 +1,33 @@
+import 'dart:async';
+
 // BangXepHangViewModel — gọi API BXH cho MH-14 (T29).
 // Điểm xếp hạng do server quản lý, app chỉ hiển thị lại — KHÔNG tự
 // cộng điểm ở app (sẽ lệch với server).
 import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
+import '../services/app_sync.dart';
 
 /// 2 phạm vi BXH làm được trong task này. Lọc tuần/tháng/chủ đề chờ API,
 /// chưa có trong enum này.
 enum PhamViBxh { toanHeThong, banBe }
 
 class BangXepHangViewModel extends ChangeNotifier {
-  BangXepHangViewModel(this._api);
+  BangXepHangViewModel(this._api) {
+    // Tự đồng bộ: mỗi lần quay lại tab Xếp hạng thì tải lại.
+    _syncSub = AppSync.instance.onTabSelected.listen((i) {
+      if (i == 3) lamMoi();
+    });
+  }
 
   final ApiClient _api;
+  StreamSubscription<int>? _syncSub;
+
+  @override
+  void dispose() {
+    _syncSub?.cancel();
+    super.dispose();
+  }
 
   List<Map<String, dynamic>> _tatCa = [];
   Set<String> _uidBanBe = {};

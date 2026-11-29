@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../core/uy_theme.dart';
 import '../services/api_client.dart';
+import '../services/app_sync.dart';
 import '../utils/rank_helper.dart';
 import '../widgets/nut_chinh_widget.dart';
 
@@ -56,6 +57,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
   _GiaiDoan _gd = _GiaiDoan.sanh;
   Map<String, dynamic>? _phong;
   Timer? _timer;
+  StreamSubscription<int>? _syncSub;
   bool _dangPoll = false;
 
   // Phien thi
@@ -68,10 +70,17 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
   void initState() {
     super.initState();
     _taiBanDau();
+    // Tự đồng bộ: quay lại tab Thi đấu khi đang ở sảnh thì tải
+    // lại dữ liệu ban đầu; đang trong phòng/trận thì KHÔNG đụng
+    // vào để giữ nguyên trạng thái thi đấu.
+    _syncSub = AppSync.instance.onTabSelected.listen((i) {
+      if (i == 2 && mounted && _gd == _GiaiDoan.sanh) _taiBanDau();
+    });
   }
 
   @override
   void dispose() {
+    _syncSub?.cancel();
     _timer?.cancel();
     _maController.dispose();
     super.dispose();

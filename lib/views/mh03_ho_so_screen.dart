@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
@@ -5,6 +7,7 @@ import '../core/uy_theme.dart';
 import '../routes.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
+import '../services/app_sync.dart';
 import '../services/session.dart';
 import '../utils/rank_helper.dart';
 import 'mh12_lich_su_screen.dart';
@@ -48,10 +51,23 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
   Map<String, dynamic>? _me;
   Map<String, dynamic>? _goi;
 
+  StreamSubscription<int>? _syncSub;
+
   @override
   void initState() {
     super.initState();
     _taiDuLieu();
+    // Tự đồng bộ: mỗi lần quay lại tab Hồ sơ thì tải lại (điểm
+    // và hạng thay đổi sau khi làm bài/thi đấu ở tab khác).
+    _syncSub = AppSync.instance.onTabSelected.listen((i) {
+      if (i == 4 && mounted) _taiDuLieu();
+    });
+  }
+
+  @override
+  void dispose() {
+    _syncSub?.cancel();
+    super.dispose();
   }
 
   /// Tải hồ sơ thật + trạng thái gói. Lỗi ở phần gói không chặn
@@ -167,7 +183,7 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Hồ sơ')),
-      body: ListView(
+      body: RefreshIndicator(onRefresh: _taiDuLieu, child: ListView(
         padding: const EdgeInsets.all(16),
         children: [
           Center(
@@ -415,7 +431,7 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
             ),
           ),
         ],
-      ),
+      )),
     );
   }
 }

@@ -1,8 +1,11 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../models/topic.dart';
 import '../services/session.dart';
+import '../services/app_sync.dart';
 import '../services/topic_service.dart';
 import 'mh06_chi_tiet_chu_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
@@ -17,6 +20,7 @@ class Mh05ChuDeScreen extends StatefulWidget {
 
 class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
   late final TopicService _service;
+  StreamSubscription<int>? _syncSub;
   final TextEditingController _searchController = TextEditingController();
   List<Topic> _topics = [];
   bool _loading = true;
@@ -27,10 +31,15 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
     super.initState();
     _service = TopicService();
     _load();
+    // Tự đồng bộ: mỗi lần quay lại tab Chủ đề thì tải lại.
+    _syncSub = AppSync.instance.onTabSelected.listen((i) {
+      if (i == 1 && mounted) _load();
+    });
   }
 
   @override
   void dispose() {
+    _syncSub?.cancel();
     _searchController.dispose();
     super.dispose();
   }
@@ -209,7 +218,7 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
                     ],
                   ),
                 )
-              : ListView(
+              : RefreshIndicator(onRefresh: _load, child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
                     SizedBox(
@@ -282,7 +291,7 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
                       ),
                     ),
                   ],
-                ),
+                )),
     );
   }
 }
