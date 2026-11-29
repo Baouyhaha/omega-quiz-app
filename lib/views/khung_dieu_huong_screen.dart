@@ -42,12 +42,30 @@ class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
         selectedIndex: _tab,
         onDestinationSelected: (i) => setState(() => _tab = i),
         indicatorColor: kPrimary.withValues(alpha: 0.15),
+        // 5 icon outlined theo ma dung chung cua nhom
+        // (menu-duoi-5-muc-chia-se-nhom.md, lay tu MH-20/MH-22):
+        // muc dang chon van giu icon outlined, chi doi mau + indicator.
         destinations: const [
-          NavigationDestination(icon: Icon(Icons.home_rounded), label: 'Trang chủ'),
-          NavigationDestination(icon: Icon(Icons.topic_rounded), label: 'Chủ đề'),
-          NavigationDestination(icon: Icon(Icons.sports_esports_rounded), label: 'Thi đấu'),
-          NavigationDestination(icon: Icon(Icons.leaderboard_rounded), label: 'Xếp hạng'),
-          NavigationDestination(icon: Icon(Icons.person_rounded), label: 'Hồ sơ'),
+          NavigationDestination(
+              icon: Icon(Icons.home_outlined),
+              selectedIcon: Icon(Icons.home_outlined),
+              label: 'Trang chủ'),
+          NavigationDestination(
+              icon: Icon(Icons.layers_outlined),
+              selectedIcon: Icon(Icons.layers_outlined),
+              label: 'Chủ đề'),
+          NavigationDestination(
+              icon: Icon(Icons.emoji_events_outlined),
+              selectedIcon: Icon(Icons.emoji_events_outlined),
+              label: 'Thi đấu'),
+          NavigationDestination(
+              icon: Icon(Icons.bar_chart_outlined),
+              selectedIcon: Icon(Icons.bar_chart_outlined),
+              label: 'Xếp hạng'),
+          NavigationDestination(
+              icon: Icon(Icons.person_outline),
+              selectedIcon: Icon(Icons.person_outline),
+              label: 'Hồ sơ'),
         ],
       ),
     );

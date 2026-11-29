@@ -16,7 +16,6 @@ class TrangChuViewModel extends ChangeNotifier {
   String? loi;
   List<Topic> chuDeCuaToi = [];
   List<Topic> chuDeCongKhai = [];
-  List<Exam> boDeMoi = [];
   List<Map<String, dynamic>> loiMoiCho = [];
 
   Future<void> taiTrangChu() async {
@@ -39,16 +38,6 @@ class TrangChuViewModel extends ChangeNotifier {
           .toList();
       loiMoiCho = (results[2] as List).cast<Map<String, dynamic>>();
 
-      // Bộ đề mới: lấy bộ đề của từng chủ đề công khai rồi gộp lại.
-      final tatCaBoDe = <Exam>[];
-      for (final topic in chuDeCongKhai) {
-        final examsJson = await _api.get('topics/${topic.id}/exams') as List;
-        tatCaBoDe.addAll(examsJson
-            .map((e) => Exam.fromJson(e as Map<String, dynamic>)));
-      }
-      // API chưa trả createdAt để sắp xếp tin cậy thì cứ giữ thứ tự trả về,
-      // lấy tối đa 5 bộ đề.
-      boDeMoi = tatCaBoDe.take(5).toList();
     } on ApiException catch (e) {
       loi = e.message;
     } catch (_) {

@@ -12,16 +12,10 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
-import '../core/chuyen_canh.dart';
-import '../services/sound_service.dart';
-import 'mh09_lam_bai_screen.dart';
-import '../models/exam.dart';
 import '../models/topic.dart';
 import '../services/api_client.dart';
 import '../services/session.dart';
-import '../services/topic_service.dart';
 import 'mh06_chi_tiet_chu_de_screen.dart';
-import 'mh08_chi_tiet_bo_de_screen.dart';
 import '../viewmodels/trang_chu_viewmodel.dart';
 
 // Tên người dùng + số ngày dùng thử lấy từ hồ sơ phiên đăng nhập
@@ -52,8 +46,7 @@ class Mh02TrangChuScreen extends StatelessWidget {
     return Consumer<TrangChuViewModel>(
       builder: (context, viewModel, _) {
         final daCoDuLieu = viewModel.chuDeCuaToi.isNotEmpty ||
-            viewModel.chuDeCongKhai.isNotEmpty ||
-            viewModel.boDeMoi.isNotEmpty;
+            viewModel.chuDeCongKhai.isNotEmpty;
         // Chưa có dữ liệu mà đang tải → spinner ở giữa màn.
         if (viewModel.dangTai && !daCoDuLieu) {
           return const Scaffold(
@@ -173,32 +166,7 @@ class Mh02TrangChuScreen extends StatelessWidget {
                       nhan: 'Công khai',
                       onTap: () => _moChiTietChuDe(context, t),
                     )),
-                const SizedBox(height: 16),
-                Text('Bộ đề mới',
-                    style: textTheme.titleMedium
-                        ?.copyWith(color: kTextPrimary)),
-                if (viewModel.boDeMoi.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.symmetric(vertical: 8),
-                    child: Text('Chưa có bộ đề nào.',
-                        style: TextStyle(color: kTextSecondary)),
-                  ),
-                ...viewModel.boDeMoi.map((boDe) => _TheBoDe(
-                      boDe: boDe,
-                      // T13: vào MH-09 bằng chuyển cảnh mờ dần 250ms.
-                      onTraLoiNgay: () => Navigator.push(
-                          context,
-                          routeChuyenCanh(const Mh09LamBaiScreen(),
-                              arguments: boDe.id)),
-                      onTap: () =>
-                          _moChiTietBoDe(context, viewModel, boDe.id),
-                    )),
-                // T13 — CÔNG TẮC ÂM THANH TẠM: mục Cài đặt nằm trong MH-03
-                // (màn của Uy), Danh không tự sửa MH-03 nên tạm đặt công
-                // tắc ở cuối MH-02 để nghiệm thu được ngay. Khi Uy gắn
-                // công tắc vào MH-03 thì xóa khối này ở đây.
-                const SizedBox(height: 16),
-                const _CongTacAmThanh(),
+
               ],
             ),
           ),
@@ -224,71 +192,6 @@ class Mh02TrangChuScreen extends StatelessWidget {
     );
   }
 
-  /// Bấm thẻ bộ đề → lấy dữ liệu thật qua TopicService (bộ đề dạng
-  /// TopicExam + chủ đề chứa nó + số lượt đã làm) rồi mở MH-08 bằng
-  /// MaterialPageRoute trực tiếp. (Trước đây gọi pushNamed('/mh08')
-  /// truyền đối tượng Exam của ViewModel — route không đăng ký và
-  /// MH-08 cũng không nhận kiểu Exam đó. Đã sửa 29/11.)
-  /// Lỗi (ví dụ API tắt) thì hiện SnackBar thay vì crash.
-  Future<void> _moChiTietBoDe(BuildContext context,
-      TrangChuViewModel viewModel, String examId) async {
-    try {
-      final token = Session.token ?? 'dev:thinh';
-      final service = TopicService(token);
-      final exam = await service.getExam(examId);
-      final topic = await service.getTopic(exam.topicId);
-      final done = await service.getDoneAttempts();
-      if (!context.mounted) return;
-      Navigator.push(
-        context,
-        MaterialPageRoute(
-          builder: (_) => Mh08ChiTietBoDeScreen(
-            token: token,
-            topic: topic,
-            exam: exam,
-            doneCount: done[examId] ?? 0,
-          ),
-        ),
-      );
-    } catch (e) {
-      if (!context.mounted) return;
-      final msg = e is ApiException
-          ? e.message
-          : e.toString().replaceFirst('Exception: ', '');
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(msg)));
-    }
-  }
-}
-
-/// Công tắc bật/tắt âm thanh (T13, TẠM ở MH-02 — xem ghi chú ở chỗ
-/// dùng). SoundService đọc lại SharedPreferences mỗi lần phát nên gạt
-/// tắt là tiếng dừng ngay, không cần restart app.
-class _CongTacAmThanh extends StatefulWidget {
-  const _CongTacAmThanh();
-
-  @override
-  State<_CongTacAmThanh> createState() => _CongTacAmThanhState();
-}
-
-class _CongTacAmThanhState extends State<_CongTacAmThanh> {
-  @override
-  Widget build(BuildContext context) {
-    return FutureBuilder<bool>(
-      future: SoundService.instance.isSoundEnabled,
-      builder: (context, snapshot) {
-        final enabled = snapshot.data ?? true;
-        return SwitchListTile(
-          title: const Text('Âm thanh'),
-          value: enabled,
-          onChanged: (value) async {
-            await SoundService.instance.setSoundEnabled(value);
-            setState(() {});
-          },
-        );
-      },
-    );
-  }
 }
 
 /// Thẻ 1 lời mời chờ: tên chủ đề + nút Tham gia / Từ chối.
@@ -451,62 +354,6 @@ class _TheChuDe extends StatelessWidget {
           side: BorderSide.none,
         ),
         onTap: onTap,
-      ),
-    );
-  }
-}
-
-/// Thẻ 1 bộ đề (mới ở T40): tên + số câu/thời gian + thống kê (chưa có
-/// nên hiện "—") + nút "Trả lời ngay" mở MH-09 kèm examId.
-/// Bấm vào thẻ (ngoài nút) thì sang màn chi tiết MH-08.
-class _TheBoDe extends StatelessWidget {
-  const _TheBoDe({
-    required this.boDe,
-    required this.onTraLoiNgay,
-    required this.onTap,
-  });
-
-  final Exam boDe;
-  final VoidCallback onTraLoiNgay;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: kBorder),
-      ),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(boDe.title,
-                  style: const TextStyle(
-                      color: kTextPrimary, fontWeight: FontWeight.w700)),
-              const SizedBox(height: 4),
-              Text('${boDe.questionCount} câu · ${boDe.durationMinutes} phút',
-                  style: const TextStyle(color: kTextSecondary)),
-              const SizedBox(height: 4),
-              const Text('Lượt làm: — · Điểm TB: —',
-                  style: TextStyle(color: kTextSecondary)),
-              const Text('Thống kê sẽ hiện khi API bổ sung',
-                  style: TextStyle(color: kTextSecondary, fontSize: 12)),
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  onPressed: onTraLoiNgay,
-                  child: const Text('Trả lời ngay'),
-                ),
-              ),
-            ],
-          ),
-        ),
       ),
     );
   }
