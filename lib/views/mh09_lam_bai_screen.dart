@@ -98,7 +98,11 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
           soGiayConLaiToiDa: conLai,
         );
       } else {
-        await vm.startAttempt(args is String ? args : 'exam_giuaky');
+        final daBatDau =
+            await _batDauDeThuong(vm, args is String ? args : 'exam_giuaky');
+        // Người dùng hủy nhập PIN — đã quay lại màn trước, không chạy
+        // đồng hồ nữa.
+        if (!daBatDau) return;
       }
       if (!mounted) return;
       // Lượt làm đã bắt đầu — chạy đồng hồ đếm ngược (T21).
@@ -113,6 +117,85 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
           content: Text(
               'Không bắt đầu được lượt làm. Kiểm tra API local đã chạy chưa.')));
     }
+  }
+
+  /// Bắt đầu lượt làm đề thường. Đề có mã PIN thì API trả PIN_REQUIRED
+  /// — hiện hộp nhập PIN rồi thử lại kèm PIN; sai PIN (PIN_INVALID) thì
+  /// báo trong hộp và cho nhập lại. Trả về false nếu người dùng bấm Hủy
+  /// (đã tự quay lại màn trước).
+  Future<bool> _batDauDeThuong(
+      ExamAttemptViewModel vm, String examId) async {
+    String? pin;
+    while (true) {
+      try {
+        await vm.startAttempt(examId, pin: pin);
+        return true;
+      } on ApiException catch (e) {
+        if (e.errorCode != 'PIN_REQUIRED' && e.errorCode != 'PIN_INVALID') {
+          rethrow;
+        }
+        if (!mounted) return false;
+        pin = await _hienHopNhapPin(saiPin: e.errorCode == 'PIN_INVALID');
+        if (pin == null) {
+          if (mounted) Navigator.of(context).pop();
+          return false;
+        }
+      }
+    }
+  }
+
+  /// Hộp nhập mã PIN của bộ đề. Trả về PIN người dùng nhập, hoặc null
+  /// nếu bấm Hủy.
+  Future<String?> _hienHopNhapPin({required bool saiPin}) async {
+    final controller = TextEditingController();
+    final pin = await showDialog<String>(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        void xacNhan() {
+          final value = controller.text.trim();
+          if (value.isNotEmpty) Navigator.of(dialogContext).pop(value);
+        }
+
+        return AlertDialog(
+          title: const Text('Nhập mã PIN'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                saiPin
+                    ? 'Mã PIN không đúng. Nhập lại mã PIN của bộ đề nhé.'
+                    : 'Bộ đề này yêu cầu mã PIN để bắt đầu làm bài.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: controller,
+                keyboardType: TextInputType.number,
+                obscureText: true,
+                autofocus: true,
+                decoration: const InputDecoration(
+                  labelText: 'Mã PIN',
+                ),
+                onSubmitted: (_) => xacNhan(),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: const Text('Hủy'),
+            ),
+            ElevatedButton(
+              onPressed: xacNhan,
+              child: const Text('Vào làm bài'),
+            ),
+          ],
+        );
+      },
+    );
+    controller.dispose();
+    return pin;
   }
 
   /// Chạy đồng hồ đếm ngược (T21): tick mỗi giây để cập nhật giờ hiển

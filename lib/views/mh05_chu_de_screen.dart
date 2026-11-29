@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
-import '../core/uy_theme.dart';
 import '../models/topic.dart';
 import '../services/topic_service.dart';
 import 'mh03_ho_so_screen.dart';
@@ -96,6 +95,22 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
     }
   }
 
+  Future<void> _join(Topic topic) async {
+    try {
+      final result = await _service.joinTopic(topic.id);
+      if (!mounted) return;
+      _showSnack(
+        result['alreadyMember'] == true
+            ? 'Đã là thành viên của chủ đề'
+            : 'Đã tham gia chủ đề',
+      );
+      await _load();
+    } catch (e) {
+      if (!mounted) return;
+      _showSnack(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
   Widget _topicCard(Topic topic) {
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
@@ -137,8 +152,7 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
               width: 96,
               height: 36,
               child: ElevatedButton(
-                onPressed: () =>
-                    _showSnack('Chưa có API tham gia, đang chờ Uy'),
+                onPressed: () => _join(topic),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFFEDE9FE),
                   disabledBackgroundColor: const Color(0xFFEDE9FE),
@@ -241,7 +255,7 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
                         child: Center(
                           child: Text(
                             'Không tìm thấy chủ đề',
-                            style: TextStyle(color: kTextSub),
+                            style: TextStyle(color: kTextSecondary),
                           ),
                         ),
                       )

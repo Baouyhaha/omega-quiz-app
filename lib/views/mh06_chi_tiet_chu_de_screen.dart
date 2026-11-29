@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
-import '../core/uy_theme.dart';
+import '../models/favorite.dart';
 import '../models/topic.dart';
+import '../services/favorite_service.dart';
 import '../services/topic_service.dart';
 import 'mh03_ho_so_screen.dart';
 import 'mh05_chu_de_screen.dart';
 import 'mh07_danh_sach_bo_de_screen.dart';
+import 'mh08_chi_tiet_bo_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
 
 class Mh06ChiTietChuDeScreen extends StatefulWidget {
@@ -26,8 +28,11 @@ class Mh06ChiTietChuDeScreen extends StatefulWidget {
 
 class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   late final TopicService _service;
+  late final FavoriteService _favService;
+  Set<String> _favs = {};
   late Topic _topic;
   List<TopicExam> _exams = [];
+  Map<String, int> _done = {};
   bool _loadingExams = true;
   String? _examsError;
   String? _busyId;
@@ -36,6 +41,7 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   void initState() {
     super.initState();
     _service = TopicService(widget.token);
+    _favService = FavoriteService(widget.token);
     _topic = widget.topic;
     _loadExams();
     _checkOwner();
@@ -53,6 +59,14 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
     } catch (_) {}
   }
 
+  Future<void> _loadTopic() async {
+    try {
+      final updated = await _service.getTopic(_topic.id);
+      if (!mounted) return;
+      setState(() => _topic = updated.copyWith(myRole: _topic.myRole));
+    } catch (_) {}
+  }
+
   Future<void> _loadExams() async {
     setState(() {
       _loadingExams = true;
@@ -60,9 +74,13 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
     });
     try {
       final list = await _service.getExams(_topic.id);
+      final done = await _service.getDoneAttempts();
+      final favs = await _favService.getFavorites();
       if (!mounted) return;
       setState(() {
         _exams = list;
+        _done = done;
+        _favs = favs.map((e) => e.examId).toSet();
         _loadingExams = false;
       });
     } catch (e) {
@@ -72,6 +90,26 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
         _loadingExams = false;
       });
     }
+  }
+
+  Future<void> _toggleFav(TopicExam exam) async {
+    final fav = FavoriteExam(
+      examId: exam.id,
+      topicId: _topic.id,
+      examTitle: exam.title,
+      topicName: _topic.name,
+      questionCount: exam.questionCount,
+      durationMinutes: exam.durationMinutes,
+    );
+    final nowFav = await _favService.toggleFavorite(fav);
+    if (!mounted) return;
+    setState(() {
+      if (nowFav) {
+        _favs.add(exam.id);
+      } else {
+        _favs.remove(exam.id);
+      }
+    });
   }
 
   void _showSnack(String message) {
@@ -96,42 +134,79 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
     }
   }
 
-  Future<void> _createExamQuick() async {
-    final titleController = TextEditingController();
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Tạo bộ đề nhanh'),
-        content: TextField(
-          controller: titleController,
-          decoration: const InputDecoration(
-            hintText: 'Nhập tên bộ đề',
-            labelText: 'Tên bộ đề',
-          ),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Hủy'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Tạo'),
-          ),
-        ],
-      ),
-    );
-    final title = titleController.text.trim();
-    titleController.dispose();
-    if (ok != true || title.isEmpty) return;
+  Future<void> _join() async {
     try {
-      await _service.createExamRandom(topicId: _topic.id, title: title);
+      final result = await _service.joinTopic(_topic.id);
       if (!mounted) return;
-      _showSnack('Đã tạo bộ đề');
+      _showSnack(
+        result['alreadyMember'] == true
+            ? 'Đã là thành viên của chủ đề'
+            : 'Đã tham gia chủ đề',
+      );
+      await _checkOwner();
+      await _loadTopic();
       await _loadExams();
     } catch (e) {
       if (!mounted) return;
       _showSnack(e.toString().replaceFirst('Exception: ', ''));
+    }
+  }
+
+  Future<void> _createExamQuick() async {
+    final titleController = TextEditingController();
+    String? error;
+    try {
+      final ok = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return AlertDialog(
+              title: const Text('Tạo bộ đề nhanh'),
+              content: TextField(
+                controller: titleController,
+                decoration: InputDecoration(
+                  hintText: 'Nhập tên bộ đề',
+                  labelText: 'Tên bộ đề',
+                  errorText: error,
+                ),
+                onChanged: (_) {
+                  if (error != null) setDialogState(() => error = null);
+                },
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(ctx, false),
+                  child: const Text('Hủy'),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    if (titleController.text.trim().isEmpty) {
+                      setDialogState(() => error = 'Nhập tên bộ đề');
+                      return;
+                    }
+                    Navigator.pop(ctx, true);
+                  },
+                  child: const Text('Tạo'),
+                ),
+              ],
+            );
+          },
+        ),
+      );
+      if (!mounted) return;
+      final title = titleController.text.trim();
+      if (ok != true || title.isEmpty) return;
+      try {
+        await _service.createExamRandom(topicId: _topic.id, title: title);
+        if (!mounted) return;
+        _showSnack('Đã tạo bộ đề');
+        await _loadExams();
+      } catch (e) {
+        if (!mounted) return;
+        _showSnack(e.toString().replaceFirst('Exception: ', ''));
+      }
+    } finally {
+      titleController.dispose();
     }
   }
 
@@ -219,6 +294,8 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   Widget build(BuildContext context) {
     final readOnly = _topic.ownerExpired;
     final busy = _busyId == _topic.id;
+    final examCount =
+        _loadingExams || _examsError != null ? _topic.examCount : _exams.length;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F4FF),
       appBar: AppBar(
@@ -237,6 +314,22 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
             color: Color(0xFF1D1B2E),
           ),
         ),
+        actions: [
+          if (_topic.isOwner && !readOnly)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              color: const Color(0xFF1D1B2E),
+              onPressed: busy ? null : _showForm,
+              tooltip: 'Sửa chủ đề',
+            ),
+          if (_topic.isOwner && !readOnly)
+            IconButton(
+              icon: const Icon(Icons.delete_outline),
+              color: kError,
+              onPressed: busy ? null : _confirmDelete,
+              tooltip: 'Xóa chủ đề',
+            ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -277,56 +370,34 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
             child: Row(
               children: [
                 _stat('${_topic.questionCount}', 'câu hỏi'),
-                _stat('${_topic.examCount}', 'bộ đề'),
+                _stat('$examCount', 'bộ đề'),
                 _stat('${_topic.memberCount}', 'thành viên'),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          SizedBox(
-            height: 52,
-            width: double.infinity,
-            child: ElevatedButton(
-              onPressed: readOnly
-                  ? null
-                  : () => _showSnack('Chưa có API tham gia, đang chờ Uy'),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: kPrimary,
-                disabledBackgroundColor:
-                    readOnly ? const Color(0xFFDDD6FE) : kPrimary,
-                disabledForegroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
+          if (_topic.myRole == null && !readOnly) ...[
+            const SizedBox(height: 20),
+            SizedBox(
+              height: 52,
+              width: double.infinity,
+              child: ElevatedButton(
+                onPressed: _join,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: kPrimary,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                child: const Text(
+                  'Tham gia',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-              child: readOnly
-                  ? Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 20,
-                        vertical: 6,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Text(
-                        'Chỉ đọc',
-                        style: TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                          color: kPrimary,
-                        ),
-                      ),
-                    )
-                  : const Text(
-                      'Tham gia',
-                      style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
             ),
-          ),
+          ],
           if (readOnly) ...[
             const SizedBox(height: 12),
             const Text(
@@ -360,13 +431,49 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
             ),
           ],
           const SizedBox(height: 24),
-          const Text(
-            'Bộ đề',
-            style: TextStyle(
-              fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: Color(0xFF1D1B2E),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const Text(
+                'Bộ đề',
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w800,
+                  color: Color(0xFF1D1B2E),
+                ),
+              ),
+              if (_exams.isNotEmpty)
+                GestureDetector(
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => Mh07DanhSachBoDeScreen(
+                          token: widget.token,
+                          topic: _topic,
+                        ),
+                      ),
+                    );
+                  },
+                  child: Row(
+                    children: [
+                      Text(
+                        'Xem tất cả (${_exams.length})',
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: kPrimary,
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right,
+                        size: 18,
+                        color: kPrimary,
+                      ),
+                    ],
+                  ),
+                ),
+            ],
           ),
           const SizedBox(height: 12),
           if (_loadingExams)
@@ -396,12 +503,12 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
               child: Center(
                 child: Text(
                   'Chưa có bộ đề nào',
-                  style: TextStyle(color: kTextSub),
+                  style: TextStyle(color: Color(0xFF6E6A8A)),
                 ),
               ),
             )
-          else
-            ..._exams.map(
+          else ...[
+            ..._exams.take(3).map(
               (exam) => Container(
                 margin: const EdgeInsets.only(bottom: 12),
                 child: Material(
@@ -422,65 +529,33 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
                           : '${exam.questionCount} câu',
                       style: const TextStyle(color: Color(0xFF6E6A8A)),
                     ),
+                    trailing: IconButton(
+                      icon: Icon(
+                        _favs.contains(exam.id)
+                            ? Icons.favorite
+                            : Icons.favorite_outline,
+                        color: _favs.contains(exam.id)
+                            ? const Color(0xFFE53935)
+                            : const Color(0xFFB9B3D1),
+                      ),
+                      onPressed: () => _toggleFav(exam),
+                    ),
                     onTap: () {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (_) => Mh07DanhSachBoDeScreen(
+                          builder: (_) => Mh08ChiTietBoDeScreen(
                             token: widget.token,
                             topic: _topic,
+                            exam: exam,
+                            doneCount: _done[exam.id] ?? 0,
                           ),
                         ),
-                      );
+                      ).then((_) => _loadExams());
                     },
                   ),
                 ),
               ),
-            ),
-          if (_topic.isOwner && !readOnly) ...[
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: busy ? null : _showForm,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: kPrimary,
-                        side: const BorderSide(color: kPrimary),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Sửa chủ đề',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: SizedBox(
-                    height: 48,
-                    child: OutlinedButton(
-                      onPressed: busy ? null : _confirmDelete,
-                      style: OutlinedButton.styleFrom(
-                        foregroundColor: kError,
-                        side: const BorderSide(color: kError),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      child: const Text(
-                        'Xóa chủ đề',
-                        style: TextStyle(fontWeight: FontWeight.w700),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
             ),
           ],
         ],

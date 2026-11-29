@@ -57,8 +57,13 @@ class ExamAttemptViewModel extends ChangeNotifier {
   /// + thời gian làm bài + mốc bắt đầu. Xóa đáp án + giờ từng câu của
   /// lượt làm trước (ViewModel sống suốt phiên app, không xóa thì đáp
   /// án đề cũ sẽ dính sang đề mới).
-  Future<void> startAttempt(String examId) async {
-    final data = await _api.post('exams/$examId/attempts', {});
+  /// Đề có mã PIN thì truyền [pin] (MH-09 hiện hộp nhập PIN khi API
+  /// trả PIN_REQUIRED rồi gọi lại kèm PIN).
+  Future<void> startAttempt(String examId, {String? pin}) async {
+    final data = await _api.post(
+      'exams/$examId/attempts',
+      pin == null ? {} : {'pin': pin},
+    );
     attemptId = data['attemptId'] as String;
     this.examId = examId;
     durationMinutes = data['durationMinutes'] as int?;

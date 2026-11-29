@@ -7,6 +7,7 @@ import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/session.dart';
 import '../utils/rank_helper.dart';
+import 'mh12_lich_su_screen.dart';
 
 // ============================================================
 // MH-03 — Hồ sơ cá nhân
@@ -14,6 +15,9 @@ import '../utils/rank_helper.dart';
 // Vào từ: tab "Hồ sơ" của khung điều hướng
 // Đi tới: MH-29 (nút Xem gói), MH-30 (mục Quản trị nền tảng —
 //         chỉ hiện khi tài khoản là Admin, luồng L9 đã chốt 24/11),
+//         MH-12 (mục Lịch sử làm bài — từ MH-12 đi tiếp MH-13 ôn
+//         câu sai theo luồng L3; bổ sung 29/11 khi gộp PR #17 vì
+//         MH-12 chưa có điểm vào nào trong app chính),
 //         MH-01 (đăng xuất)
 // Bố cục: dựng theo mockup Figma MH-03-ho-so (avatar tròn giữa màn,
 //         thẻ hạng có thanh tiến trình, 4 chỉ số, hàng trạng thái gói,
@@ -298,6 +302,29 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
                     child: const Text('Xem gói'),
                   ),
                 ],
+              ),
+            ),
+          ),
+          // Điểm vào Lịch sử làm bài (L3): MH-12 hiện các lượt đã
+          // làm (GET attempts/mine) và đi tiếp MH-13 ôn câu sai.
+          // MH-12 của Thịnh nhận token qua constructor; app chính
+          // truyền token phiên hiện tại (chế độ dev chưa đăng nhập
+          // thì dùng token dev của chính chủ hồ sơ).
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.history_rounded, color: kPrimary),
+              title: const Text('Lịch sử làm bài',
+                  style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('Các lượt đã làm · Ôn lại câu sai'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Mh12LichSuScreen(
+                    token: Session.token ?? 'dev:uy',
+                  ),
+                ),
               ),
             ),
           ),
