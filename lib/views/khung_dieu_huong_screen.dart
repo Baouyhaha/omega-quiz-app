@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../services/session.dart';
 import 'mh02_trang_chu_screen.dart';
 import 'mh03_ho_so_screen.dart';
 import 'mh05_chu_de_screen.dart';
@@ -26,13 +27,16 @@ class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
   int _tab = 0;
 
   // Ca 5 tab da gan man that (gop app chinh 28/11/2026).
-  static const List<Widget> _tabs = [
-    Mh02TrangChuScreen(),
-    Mh05ChuDeScreen(token: 'dev:thinh'),
-    Mh16DoiKhangScreen(),
-    Mh14BangXepHangScreen(),
-    Mh03HoSoScreen(),
-  ];
+  // MH-05 nhan token cua phien dang nhap that — truoc day ghi cung
+  // 'dev:thinh' khien tab Chu de luc nao cung chay bang tai khoan
+  // mau cua Thinh du nguoi dung dang nhap bang tai khoan nao.
+  List<Widget> get _tabs => [
+        const Mh02TrangChuScreen(),
+        Mh05ChuDeScreen(token: Session.token ?? 'dev:thinh'),
+        const Mh16DoiKhangScreen(),
+        const Mh14BangXepHangScreen(),
+        const Mh03HoSoScreen(),
+      ];
 
   @override
   Widget build(BuildContext context) {

@@ -4,7 +4,6 @@ import '../core/app_theme.dart';
 import '../models/friend.dart';
 import '../services/friend_service.dart';
 import '../utils/rank_helper.dart' hide pointsToNextRank;
-import 'mh05_chu_de_screen.dart';
 
 class Mh15BanBeScreen extends StatefulWidget {
   final String token;
@@ -647,32 +646,6 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
                           ..._friends.map(_friendRow),
                       ],
                     ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: kPrimary,
-        unselectedItemColor: const Color(0xFF6E6A8A),
-        selectedLabelStyle: const TextStyle(fontSize: 11),
-        unselectedLabelStyle: const TextStyle(fontSize: 11),
-        currentIndex: 4,
-        onTap: (i) {
-          if (i == 1) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => Mh05ChuDeScreen(token: widget.token),
-              ),
-            );
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
-          BottomNavigationBarItem(icon: Icon(Icons.layers_outlined), label: 'Chủ đề'),
-          BottomNavigationBarItem(icon: Icon(Icons.emoji_events_outlined), label: 'Thi đấu'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart_outlined), label: 'Xếp hạng'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Hồ sơ'),
-        ],
-      ),
     );
   }
 }

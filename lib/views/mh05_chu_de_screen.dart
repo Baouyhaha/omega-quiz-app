@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/topic.dart';
 import '../services/topic_service.dart';
-import 'mh03_ho_so_screen.dart';
 import 'mh06_chi_tiet_chu_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
 
@@ -285,32 +284,6 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
                     ),
                   ],
                 ),
-      bottomNavigationBar: BottomNavigationBar(
-        type: BottomNavigationBarType.fixed,
-        backgroundColor: Colors.white,
-        selectedItemColor: kPrimary,
-        unselectedItemColor: const Color(0xFF6E6A8A),
-        selectedLabelStyle: const TextStyle(fontSize: 11),
-        unselectedLabelStyle: const TextStyle(fontSize: 11),
-        currentIndex: 1,
-        onTap: (i) {
-          if (i == 4) {
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => const Mh03HoSoScreen(),
-              ),
-            );
-          }
-        },
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
-          BottomNavigationBarItem(icon: Icon(Icons.layers_outlined), label: 'Chủ đề'),
-          BottomNavigationBarItem(icon: Icon(Icons.emoji_events_outlined), label: 'Thi đấu'),
-          BottomNavigationBarItem(icon: Icon(Icons.bar_chart_outlined), label: 'Xếp hạng'),
-          BottomNavigationBarItem(icon: Icon(Icons.person_outline), label: 'Hồ sơ'),
-        ],
-      ),
     );
   }
 }
