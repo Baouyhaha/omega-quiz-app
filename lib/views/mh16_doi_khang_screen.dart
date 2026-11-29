@@ -828,7 +828,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
                   icon: Icons.send_rounded,
                   onPressed: _dangXuLy ? () {} : _nopBai,
                 ),
-              ),
+              )
             else
               const Text('Chọn đáp án để sang câu tiếp theo',
                   style: TextStyle(color: kTextSub, fontSize: 13)),
