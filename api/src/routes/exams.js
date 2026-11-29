@@ -5,8 +5,12 @@ const { ok, ApiError, newId, fisherYates, nowISO } = require('../util');
 const { authMiddleware, checkLimit, requireTopicOwner, assertTopicWritable, assertTopicAccess } = require('../auth');
 
 async function examView(e) {
+  // Chỉ đếm liên kết tới câu còn tồn tại: dữ liệu cũ (trước
+  // khi xóa câu có dọn liên kết) còn sót liên kết ma khiến
+  // số câu của bộ đề cao hơn số câu thật trong kho.
+  const tonTai = new Set((await repo.all('questions')).map((q) => q.id));
   const links = (await repo.all('examQuestions'))
-    .filter((x) => x.examId === e.id)
+    .filter((x) => x.examId === e.id && tonTai.has(x.questionId))
     .sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
   return { ...e, questionCount: links.length, questionIds: links.map((x) => x.questionId) };
 }

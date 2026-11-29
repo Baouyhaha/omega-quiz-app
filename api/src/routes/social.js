@@ -157,9 +157,12 @@ router.post('/battles', async (req, res, next) => {
     // trước đây ai cũng tạo phòng bằng chủ đề riêng tư của
     // người khác được, nội dung câu hỏi lọt ra ngoài.
     await assertTopicAccess(req, topic);
-    const n = Math.min(50, Math.max(1, Number(questionCount) || 10));
     const pool = (await repo.all('questions')).filter((q) => q.topicId === topicId).map((q) => q.id);
-    if (pool.length < n) throw new ApiError(400, 'VALIDATION_ERROR', `Chủ đề chỉ có ${pool.length} câu, không đủ ${n} câu`);
+    if (!pool.length) throw new ApiError(400, 'VALIDATION_ERROR', 'Chủ đề chưa có câu hỏi nào để thi đấu');
+    // Rút tối đa theo số câu xin vào, kho ít hơn thì lấy hết
+    // kho: thách đấu bạn bè (MH-15) xin cứng 10 câu — chủ đề
+    // nhỏ (vd 6 câu) trước đây bị chặn hẳn, không đấu được.
+    const n = Math.min(50, Math.max(1, Number(questionCount) || 10), pool.length);
     const { roomCode } = require('../util');
     const room = {
       id: newId('battle'), code: roomCode(), topicId, hostId: req.user.uid, guestId: null,

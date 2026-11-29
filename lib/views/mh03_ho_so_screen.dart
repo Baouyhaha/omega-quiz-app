@@ -13,6 +13,7 @@ import '../services/session.dart';
 import '../utils/rank_helper.dart';
 import 'mh12_lich_su_screen.dart';
 import 'mh15_ban_be_screen.dart';
+import 'yeu_thich_screen.dart';
 
 // ============================================================
 // MH-03 — Hồ sơ cá nhân
@@ -385,6 +386,26 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => const Mh15BanBeScreen(),
+                ),
+              ),
+            ),
+          ),
+          // Điểm vào Bộ đề yêu thích (T42): trước đây chỉ có
+          // nút trái tim ghim bộ đề ở MH-06/MH-08, không có
+          // màn liệt kê để xem lại — gắn tại đây.
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading:
+                  const Icon(Icons.favorite_rounded, color: kPrimary),
+              title: const Text('Bộ đề yêu thích',
+                  style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('Các bộ đề đã bấm trái tim'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const YeuThichScreen(),
                 ),
               ),
             ),

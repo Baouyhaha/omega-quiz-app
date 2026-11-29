@@ -86,6 +86,12 @@ router.delete('/questions/:id', async (req, res, next) => {
     if (!q) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy câu hỏi');
     assertTopicWritable(await requireTopicOwner(req, q.topicId));
     await repo.del('questions', q.id);
+    // Dọn liên kết của câu này trong các bộ đề: không dọn thì
+    // bộ đề vẫn đếm cả câu đã xóa (số câu của bộ đề lệch hẳn
+    // với số câu còn trong kho chủ đề).
+    for (const [key, link] of await repo.entries('examQuestions')) {
+      if (link.questionId === q.id) await repo.del('examQuestions', key);
+    }
     ok(res, null, 'Đã xóa câu hỏi');
   } catch (e) { next(e); }
 });
