@@ -52,7 +52,6 @@ class _Mh27ThongKeChuDeScreenState
     extends State<Mh27ThongKeChuDeScreen> {
   // Tab đang chọn ở thanh điều hướng dưới. -1 = chưa mục nào được
   // chọn, đúng như task (cả 5 mục đều xám #9A94B8 lúc mở màn).
-  int _selectedIndex = -1;
 
   // Dữ liệu thật từ GET topics/:id/stats (nối tối 29/11 — trước
   // đây màn này hiện toàn dữ liệu giả trong file mock).
@@ -272,63 +271,13 @@ class _Mh27ThongKeChuDeScreenState
           ],
         ),
       ),
-      // --- Thanh điều hướng dưới: cao 76px, nền trắng,
-      // đường phân cách trên 1px #E9E6F7, nhãn 12px #9A94B8 ---
-      // Đích theo task: Trang chủ -> MH-02, Chủ đề -> MH-05,
-      // Thi đấu -> MH-17, Xếp hạng -> MH-14, Hồ sơ -> MH-03.
-      // Các màn đó chưa làm xong nên onTap hiện chỉ đổi tab đang chọn.
-      // Khi các màn đó xong, thay bằng Navigator.pushNamed tương ứng.
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: kSurface,
-          border: Border(
-            top: BorderSide(color: kInputBorder, width: 1),
-          ),
-        ),
-        height: 76,
-        child: Row(
-          children: [
-            _buildNavItem(0, Icons.home_outlined, 'Trang chủ'),
-            _buildNavItem(1, Icons.layers_outlined, 'Chủ đề'),
-            _buildNavItem(2, Icons.emoji_events_outlined, 'Thi đấu'),
-            _buildNavItem(3, Icons.bar_chart_outlined, 'Xếp hạng'),
-            _buildNavItem(4, Icons.person_outline, 'Hồ sơ'),
-          ],
-        ),
-      ),
+      // Đã bỏ thanh điều hướng dưới giả (bấm chỉ đổi màu,
+      // không chuyển màn) — quay lại bằng nút ‹ ở tiêu đề.
     );
   }
 
   /// Một mục ở thanh điều hướng dưới. Lúc mở màn chưa mục nào
   /// được chọn theo task (tất cả xám); bấm vào thì mục đó tím lên.
-  Widget _buildNavItem(int index, IconData icon, String label) {
-    final bool selected = _selectedIndex == index;
-    final Color color = selected ? kPrimary : kNavUnselected;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, color: color),
-            const SizedBox(height: 4),
-            Text(
-              label,
-              style: kNavLabelStyle.copyWith(
-                fontWeight:
-                    selected ? FontWeight.w700 : FontWeight.w400,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
 }
 
 /// Một thẻ thống kê 116x96 theo task: giá trị 24px 700 căn giữa,

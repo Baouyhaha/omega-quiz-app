@@ -28,6 +28,9 @@ class ExamAttemptViewModel extends ChangeNotifier {
   Map<String, int> selectedAnswers = {}; // questionId -> đáp án đã chọn (0-3)
   Map<String, int> timePerQuestion = {}; // questionId -> số giây đã làm
   int violations = 0;
+
+  /// Số giây cộng thêm từ quyền trợ giúp Thêm giờ (EXTRA_TIME).
+  int extraSeconds = 0;
   AttemptStatus status = AttemptStatus.inProgress;
 
   /// Câu đang làm + mốc vào câu — đo thời gian từng câu bằng mốc giờ
@@ -49,7 +52,8 @@ class ExamAttemptViewModel extends ChangeNotifier {
     final phut = durationMinutes;
     final batDau = thoiDiemBatDau;
     if (phut == null || batDau == null) return 0;
-    final conLai = phut * 60 - DateTime.now().difference(batDau).inSeconds;
+    final conLai =
+        phut * 60 + extraSeconds - DateTime.now().difference(batDau).inSeconds;
     return conLai < 0 ? 0 : conLai;
   }
 
@@ -74,6 +78,7 @@ class ExamAttemptViewModel extends ChangeNotifier {
     _cauDangLam = null;
     _thoiDiemVaoCau = null;
     violations = 0;
+    extraSeconds = 0;
     status = AttemptStatus.inProgress;
     // Bắt đầu tính giờ câu đầu tiên ngay khi đề tải xong.
     if (questions.isNotEmpty) {
@@ -110,6 +115,7 @@ class ExamAttemptViewModel extends ChangeNotifier {
     _cauDangLam = null;
     _thoiDiemVaoCau = null;
     violations = 0;
+    extraSeconds = 0;
     status = AttemptStatus.inProgress;
     // Bắt đầu tính giờ câu đầu tiên ngay khi nhận đề.
     if (questions.isNotEmpty) {
@@ -148,6 +154,51 @@ class ExamAttemptViewModel extends ChangeNotifier {
   void selectAnswer(String questionId, int optionIndex) {
     selectedAnswers[questionId] = optionIndex;
     notifyListeners();
+  }
+
+  /// Dùng 1 quyền trợ giúp (POST attempts/:id/helpers — API
+  /// T09 đã có sẵn). Trả về dữ liệu API để MH-09 áp lên giao
+  /// diện: FIFTY_FIFTY -> hiddenOptions, LIGHT_HINT -> hint,
+  /// CHANGE_QUESTION -> newQuestion, EXTRA_TIME -> extraSeconds.
+  /// Các hiệu ứng thuộc ViewModel (giờ cộng thêm, đổi câu, bỏ
+  /// chọn đáp án bị loại) được áp ngay tại đây.
+  Future<Map<String, dynamic>> dungTroGiup(
+      String type, String questionId) async {
+    if (attemptId == null) {
+      throw StateError('Chưa bắt đầu lượt làm');
+    }
+    final data = await _api.post('attempts/$attemptId/helpers', {
+      'type': type,
+      'questionId': questionId,
+    }) as Map<String, dynamic>;
+    if (type == 'EXTRA_TIME') {
+      extraSeconds = (data['extraSeconds'] as num?)?.toInt() ?? extraSeconds;
+    } else if (type == 'FIFTY_FIFTY') {
+      final an = (data['hiddenOptions'] as List?)
+              ?.map((e) => (e as num).toInt())
+              .toSet() ??
+          <int>{};
+      final daChon = selectedAnswers[questionId];
+      if (daChon != null && an.contains(daChon)) {
+        selectedAnswers.remove(questionId);
+      }
+    } else if (type == 'CHANGE_QUESTION') {
+      final moi = data['newQuestion'] as Map<String, dynamic>?;
+      if (moi != null) {
+        final i = questions.indexWhere((q) => q['id'] == questionId);
+        if (i >= 0) {
+          selectedAnswers.remove(questionId);
+          timePerQuestion.remove(questionId);
+          questions[i] = moi;
+          if (_cauDangLam == questionId) {
+            _cauDangLam = moi['id'] as String;
+            _thoiDiemVaoCau = DateTime.now();
+          }
+        }
+      }
+    }
+    notifyListeners();
+    return data;
   }
 
   /// Báo 1 lần vi phạm lên server.

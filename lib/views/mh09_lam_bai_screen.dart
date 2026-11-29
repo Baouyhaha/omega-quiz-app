@@ -43,6 +43,14 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
     with WidgetsBindingObserver {
   // Đánh dấu đã rời app, để khi quay lại mới đếm 1 lần.
   bool _daRoiApp = false;
+  // Trợ giúp (nối API helpers có sẵn): panel đang mở hay
+  // không, phương án bị 50:50 loại theo từng câu, Tip đã xem,
+  // Khiên đã bật.
+  bool _moPanelTroGiup = false;
+  final Map<String, Set<int>> _anPhuongAn = {};
+  final Map<String, String> _tipDaXem = {};
+  bool _daBatKhien = false;
+  bool _dangDungTroGiup = false;
   // Lượt đợt thi khung giờ (mỗi tài khoản chỉ 1 lượt): nút
   // Quay lại bị chặn kèm cảnh báo khi đang làm dở, tránh rời
   // lặng lẽ rồi mất lượt (API chặn vào lại ALREADY_ENTERED).
@@ -318,6 +326,97 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
     }
   }
 
+  void _baoSnack(String text) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  /// Nút Tip: gọi quyền Gợi Ý Nhẹ (LIGHT_HINT) cho câu đang
+  /// làm rồi hiện gợi ý trong hộp thoại. Câu được gợi ý chỉ
+  /// tính 80% điểm (luật máy chủ). Đã xem rồi thì mở lại bản
+  /// đã lưu, không gọi API lần nữa.
+  Future<void> _dungTip() async {
+    final vm = context.read<ExamAttemptViewModel>();
+    if (vm.status != AttemptStatus.inProgress || vm.questions.isEmpty) {
+      return;
+    }
+    final qid = vm.questions[_cauHienTai]['id'] as String;
+    final daCo = _tipDaXem[qid];
+    if (daCo != null) {
+      _hienTip(daCo);
+      return;
+    }
+    setState(() => _dangDungTroGiup = true);
+    try {
+      final data = await vm.dungTroGiup('LIGHT_HINT', qid);
+      final hint = (data['hint'] as String?)?.trim();
+      final text = (hint == null || hint.isEmpty)
+          ? 'Câu này chưa có gợi ý.'
+          : hint;
+      _tipDaXem[qid] = text;
+      if (!mounted) return;
+      _hienTip(text);
+    } on ApiException catch (e) {
+      if (mounted) _baoSnack(e.message);
+    } catch (_) {
+      if (mounted) _baoSnack('Không dùng được Tip. Kiểm tra API đã chạy chưa.');
+    } finally {
+      if (mounted) setState(() => _dangDungTroGiup = false);
+    }
+  }
+
+  void _hienTip(String text) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Tip gợi ý'),
+        content: Text('$text\n\n(Câu này được tính 80% điểm nếu đúng.)'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Đã hiểu'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Các quyền trong panel Trợ giúp (trừ Tip đi đường riêng).
+  Future<void> _dungQuyen(String type) async {
+    final vm = context.read<ExamAttemptViewModel>();
+    if (vm.status != AttemptStatus.inProgress || vm.questions.isEmpty) {
+      return;
+    }
+    final qid = vm.questions[_cauHienTai]['id'] as String;
+    setState(() => _dangDungTroGiup = true);
+    try {
+      final data = await vm.dungTroGiup(type, qid);
+      if (!mounted) return;
+      if (type == 'FIFTY_FIFTY') {
+        final an = (data['hiddenOptions'] as List)
+            .map((e) => (e as num).toInt())
+            .toSet();
+        setState(() => _anPhuongAn[qid] = an);
+      } else if (type == 'SAFE_SHIELD') {
+        setState(() => _daBatKhien = true);
+        _baoSnack('Đã bật Khiên An Toàn: câu sai đầu tiên không tính sai.');
+      } else if (type == 'EXTRA_TIME') {
+        _baoSnack('Đã cộng thêm 15 giây làm bài.');
+      } else if (type == 'CHANGE_QUESTION') {
+        setState(() => _anPhuongAn.remove(qid));
+        _baoSnack('Đã đổi sang câu khác.');
+      }
+    } on ApiException catch (e) {
+      if (mounted) _baoSnack(e.message);
+    } catch (_) {
+      if (mounted) {
+        _baoSnack('Không dùng được trợ giúp. Kiểm tra API đã chạy chưa.');
+      }
+    } finally {
+      if (mounted) setState(() => _dangDungTroGiup = false);
+    }
+  }
+
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     final vm = context.read<ExamAttemptViewModel>();
@@ -507,6 +606,10 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
             // 4 ô đáp án — màu huy hiệu chữ lấy từ hằng số kOptionColors.
             // Bấm để chọn, đáp án lưu vào ViewModel (nộp ở MH-09b).
             ...List.generate(options.length, (i) {
+              // 50:50 đã loại phương án này: không vẽ ô đáp án.
+              if ((_anPhuongAn[questionId] ?? const <int>{}).contains(i)) {
+                return const SizedBox.shrink();
+              }
               return _AnswerOption(
                 letter: 'ABCD'[i],
                 text: options[i],
@@ -550,7 +653,7 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
               children: [
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () {},
+                    onPressed: _dangDungTroGiup ? null : _dungTip,
                     // Nút Tip: nền trắng + viền/chữ tím (Figma).
                     style: OutlinedButton.styleFrom(
                         backgroundColor: Colors.white),
@@ -561,7 +664,8 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
                 const SizedBox(width: 8),
                 Expanded(
                   child: ElevatedButton.icon(
-                    onPressed: () {},
+                    onPressed: () => setState(
+                        () => _moPanelTroGiup = !_moPanelTroGiup),
                     icon: const Icon(Icons.help_outline),
                     label: const Text('Trợ giúp'),
                   ),
@@ -569,10 +673,21 @@ class _Mh09LamBaiScreenState extends State<Mh09LamBaiScreen>
               ],
             ),
             const SizedBox(height: 12),
-            // Panel trợ giúp — Figma vẽ sẵn dạng mở; khi làm thật thì panel
-            // này mở ra từ nút Trợ giúp (giai đoạn chức năng).
-            const _TroGiupPanel(),
-            const SizedBox(height: 12),
+            // Panel trợ giúp: mở từ nút Trợ giúp, các quyền nối
+            // API helpers thật (50:50 / Thêm giờ / Đổi câu /
+            // Khiên An Toàn).
+            if (_moPanelTroGiup) ...[
+              _TroGiupPanel(
+                daDung5050: _anPhuongAn.containsKey(questionId),
+                daBatKhien: _daBatKhien,
+                dangBan: _dangDungTroGiup,
+                on5050: () => _dungQuyen('FIFTY_FIFTY'),
+                onThemGio: () => _dungQuyen('EXTRA_TIME'),
+                onDoiCau: () => _dungQuyen('CHANGE_QUESTION'),
+                onKhien: () => _dungQuyen('SAFE_SHIELD'),
+              ),
+              const SizedBox(height: 12),
+            ],
             // Cảnh báo rời bài — số thật từ ViewModel (T22), chỉ hiện khi
             // đã vi phạm ít nhất 1 lần. Figma chỉ vẽ dòng chữ đỏ, không
             // nền, không icon.
@@ -667,7 +782,23 @@ class _AnswerOptionState extends State<_AnswerOption> {
 /// Panel trợ giúp: 50:50, thêm giờ, đổi câu, khiên an toàn.
 /// "Hỏi Cộng Đồng" đã lọc khỏi phạm vi — vẽ DISABLED kèm nhãn "Sắp có".
 class _TroGiupPanel extends StatelessWidget {
-  const _TroGiupPanel();
+  final bool daDung5050;
+  final bool daBatKhien;
+  final bool dangBan;
+  final VoidCallback on5050;
+  final VoidCallback onThemGio;
+  final VoidCallback onDoiCau;
+  final VoidCallback onKhien;
+
+  const _TroGiupPanel({
+    required this.daDung5050,
+    required this.daBatKhien,
+    required this.dangBan,
+    required this.on5050,
+    required this.onThemGio,
+    required this.onDoiCau,
+    required this.onKhien,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -697,25 +828,25 @@ class _TroGiupPanel extends StatelessWidget {
                   backgroundColor: kPrimaryTint,
                   label: const Text('50:50',
                       style: TextStyle(color: kPrimary)),
-                  onPressed: () {},
+                  onPressed: (daDung5050 || dangBan) ? null : on5050,
                 ),
                 ActionChip(
                   backgroundColor: kPrimaryTint,
                   label: const Text('Thêm giờ +15s',
                       style: TextStyle(color: kPrimary)),
-                  onPressed: () {},
+                  onPressed: dangBan ? null : onThemGio,
                 ),
                 ActionChip(
                   backgroundColor: kPrimaryTint,
                   label: const Text('Đổi câu',
                       style: TextStyle(color: kPrimary)),
-                  onPressed: () {},
+                  onPressed: dangBan ? null : onDoiCau,
                 ),
                 ActionChip(
                   backgroundColor: kPrimaryTint,
                   label: const Text('Khiên an toàn',
                       style: TextStyle(color: kPrimary)),
-                  onPressed: () {},
+                  onPressed: (daBatKhien || dangBan) ? null : onKhien,
                 ),
                 // Đã lọc khỏi phạm vi — onPressed null = disabled.
                 // Figma: nền xám #E5E7EB + chữ #6E6A8A.

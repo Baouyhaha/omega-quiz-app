@@ -76,7 +76,6 @@ class _Mh22QuanLyCauHoiScreenState extends State<Mh22QuanLyCauHoiScreen> {
 
   // Tab đang chọn ở thanh điều hướng dưới. 1 = Chủ đề, vì màn này
   // thuộc luồng chủ đề.
-  int _selectedIndex = 1;
 
   /// Toàn bộ câu hỏi lấy từ API (#16).
   List<ApiQuestion> _questions = [];
@@ -652,59 +651,9 @@ class _Mh22QuanLyCauHoiScreenState extends State<Mh22QuanLyCauHoiScreen> {
       // đường phân cách trên 1px #E9E6F7, nhãn 12px #9A94B8 ---
       // Đích theo task: Trang chủ -> /mh02, Chủ đề -> đang ở đây,
       // Thi đấu -> /mh17, Xếp hạng -> /mh14, Hồ sơ -> /mh03.
-      // Các màn đó chưa làm xong nên onTap hiện chỉ đổi tab đang chọn.
-      // Khi các màn đó xong, thay bằng Navigator.pushNamed tương ứng.
-      bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: kSurface,
-          border: Border(
-            top: BorderSide(color: kInputBorder, width: 1),
-          ),
-        ),
-        child: SizedBox(
-          height: 76,
-          child: BottomNavigationBar(
-            type: BottomNavigationBarType.fixed,
-            backgroundColor: kSurface,
-            elevation: 0,
-            currentIndex: _selectedIndex,
-            selectedItemColor: kPrimary,
-            unselectedItemColor: kNavUnselected,
-            selectedLabelStyle: kNavLabelStyle.copyWith(
-              fontWeight: FontWeight.w700,
-              color: kPrimary,
-            ),
-            unselectedLabelStyle: kNavLabelStyle,
-            onTap: (index) {
-              setState(() {
-                _selectedIndex = index;
-              });
-            },
-            items: const [
-              BottomNavigationBarItem(
-                icon: Icon(Icons.home_outlined),
-                label: 'Trang chủ',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.layers_outlined),
-                label: 'Chủ đề',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.emoji_events_outlined),
-                label: 'Thi đấu',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.bar_chart_outlined),
-                label: 'Xếp hạng',
-              ),
-              BottomNavigationBarItem(
-                icon: Icon(Icons.person_outline),
-                label: 'Hồ sơ',
-              ),
-            ],
-          ),
-        ),
-      ),
+      // Đã bỏ thanh điều hướng dưới giả (chỉ đổi màu khi bấm,
+      // không chuyển màn) — trang này mở đè lên khung chính,
+      // quay lại bằng nút ‹ ở tiêu đề.
     );
   }
 
