@@ -87,10 +87,27 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
       if (!mounted) return;
       setState(() {
         _khoCauHoi = (data as List).cast<Map<String, dynamic>>();
+        // Kẹp số lượng mặc định theo kho thật: kho ít câu hơn
+        // mặc định 8/8/4 thì hạ xuống bằng số sẵn có.
+        if (!_cheDoSua) {
+          _keoXuong(_deController, _coTheoMuc('easy'));
+          _keoXuong(_tbController, _coTheoMuc('medium'));
+          _keoXuong(_khoController, _coTheoMuc('hard'));
+        }
       });
     } on ApiException {
       // Tai kho that bai: phan ghep thu cong se bao loi khi bam Tao.
     }
+  }
+
+  /// Số câu kho đang có theo từng mức độ.
+  int _coTheoMuc(String muc) => _khoCauHoi == null
+      ? 0
+      : _khoCauHoi!.where((q) => q['difficulty'] == muc).length;
+
+  void _keoXuong(TextEditingController c, int toiDa) {
+    final v = int.tryParse(c.text) ?? 0;
+    if (v > toiDa) c.text = '$toiDa';
   }
 
   int get _tongNgauNhien =>
@@ -155,6 +172,33 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
           const SnackBar(content: Text('Tổng số câu phải lớn hơn 0')),
         );
         return;
+      }
+      // Chặn vượt kho ngay tại app với câu chữ rõ ràng, thay vì
+      // để API trả lỗi "Kho chỉ có X câu mức easy..." khó hiểu.
+      if (_khoCauHoi != null) {
+        if (_khoCauHoi!.isEmpty) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+                content: Text(
+                    'Chủ đề chưa có câu hỏi nào trong kho — thêm câu hỏi trước khi tạo bộ đề')),
+          );
+          return;
+        }
+        final xin = {
+          'easy': int.tryParse(_deController.text) ?? 0,
+          'medium': int.tryParse(_tbController.text) ?? 0,
+          'hard': int.tryParse(_khoController.text) ?? 0,
+        };
+        for (final muc in xin.keys) {
+          if (xin[muc]! > _coTheoMuc(muc)) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                  content: Text(
+                      'Kho chỉ có ${_coTheoMuc(muc)} câu mức ${_nhanMucDo(muc)} — giảm số lượng hoặc thêm câu hỏi vào kho')),
+            );
+            return;
+          }
+        }
       }
       body = {
         'title': ten,
@@ -259,6 +303,16 @@ class _Mh25TaoSuaBoDeScreenState extends State<Mh25TaoSuaBoDeScreen> {
                       style: TextStyle(color: kTextSub),
                     ),
                   ),
+                  if (_khoCauHoi != null) ...[
+                    const SizedBox(height: 4),
+                    Center(
+                      child: Text(
+                        'Kho hiện có: Dễ ${_coTheoMuc('easy')} · Trung bình ${_coTheoMuc('medium')} · Khó ${_coTheoMuc('hard')} câu',
+                        style: const TextStyle(
+                            color: kTextSub, fontWeight: FontWeight.w700),
+                      ),
+                    ),
+                  ],
                 ] else if (_khoCauHoi != null) ...[
                   Text(
                     'Chọn câu hỏi (đã chọn ${_cauThatDaChon.length}/${_khoCauHoi!.length})',

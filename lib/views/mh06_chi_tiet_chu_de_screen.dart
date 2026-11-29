@@ -151,6 +151,11 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   }
 
   Future<void> _createExamQuick() async {
+    if (_topic.questionCount == 0) {
+      _showSnack(
+          'Chủ đề chưa có câu hỏi nào — thêm câu hỏi vào kho trước khi tạo bộ đề');
+      return;
+    }
     final titleController = TextEditingController();
     String? error;
     try {

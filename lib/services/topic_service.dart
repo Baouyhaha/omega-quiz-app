@@ -107,14 +107,31 @@ class TopicService {
     return (data as Map<String, dynamic>)['attemptId'] as String;
   }
 
+  // Tạo bộ đề nhanh: rút tối đa 5 câu (Dễ 2 / Trung bình 2 /
+  // Khó 1) NHƯNG tự khớp theo kho thật của chủ đề — mức nào kho
+  // có ít hơn thì lấy bấy nhiêu. Trước đây gửi cứng 2/2/1 nên
+  // chủ đề ít câu (hoặc chưa có câu nào) là bị API từ chối với
+  // lỗi "Kho chỉ có 0 câu mức easy, không đủ 2 câu".
   Future<TopicExam> createExamRandom({
     required String topicId,
     required String title,
   }) async {
+    final bank = await _api.get('topics/$topicId/questions') as List<dynamic>;
+    if (bank.isEmpty) {
+      throw ApiException(
+          'Chủ đề chưa có câu hỏi nào. Thêm câu hỏi vào kho trước khi tạo bộ đề.');
+    }
+    int co(String muc) =>
+        bank.where((q) => (q as Map)['difficulty'] == muc).length;
+    int lay(int muon, String muc) => co(muc) < muon ? co(muc) : muon;
     final data = await _api.post('topics/$topicId/exams', {
       'title': title.trim(),
       'mode': 'RANDOM',
-      'counts': {'easy': 2, 'medium': 2, 'hard': 1},
+      'counts': {
+        'easy': lay(2, 'easy'),
+        'medium': lay(2, 'medium'),
+        'hard': lay(1, 'hard'),
+      },
     });
     return TopicExam.fromJson(data as Map<String, dynamic>);
   }
