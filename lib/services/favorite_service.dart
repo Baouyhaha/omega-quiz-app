@@ -1,37 +1,18 @@
-// T42 - Yeu thich (Thinh): dich vu goi API yeu thich bo de cho MH-06, MH-07,
+// T42 - Yeu thich: dich vu goi API yeu thich bo de cho MH-06, MH-07,
 // MH-08. Endpoint theo docs/API_CONTRACT.md: GET favorites,
 // POST exams/{id}/favorite, DELETE exams/{id}/favorite.
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../core/constants.dart';
+// Goi qua ApiClient dung chung (token theo phien dang nhap, co
+// timeout va tu lam moi token) — da bo token qua constructor 29/11.
 import '../models/favorite.dart';
+import 'api_client.dart';
 
 class FavoriteService {
-  final String token;
+  FavoriteService({ApiClient? api}) : _api = api ?? ApiClient();
 
-  FavoriteService(this.token);
-
-  Map<String, String> get _headers => {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      };
-
-  dynamic _data(http.Response res) {
-    final body = jsonDecode(res.body);
-    if (res.statusCode >= 200 &&
-        res.statusCode < 300 &&
-        body['success'] == true) {
-      return body['data'];
-    }
-    throw Exception(body['message'] ?? 'Lỗi ${res.statusCode}');
-  }
+  final ApiClient _api;
 
   Future<List<FavoriteExam>> getFavorites() async {
-    final data = _data(
-      await http.get(Uri.parse('${baseUrl}favorites'), headers: _headers),
-    );
+    final data = await _api.get('favorites');
     return (data as List)
         .map((e) => FavoriteExam.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -46,16 +27,10 @@ class FavoriteService {
   Future<bool> toggleFavorite(FavoriteExam fav) async {
     final dangCo = await isFavorite(fav.examId);
     if (dangCo) {
-      _data(await http.delete(
-        Uri.parse('${baseUrl}exams/${fav.examId}/favorite'),
-        headers: _headers,
-      ));
+      await _api.delete('exams/${fav.examId}/favorite');
       return false;
     }
-    _data(await http.post(
-      Uri.parse('${baseUrl}exams/${fav.examId}/favorite'),
-      headers: _headers,
-    ));
+    await _api.post('exams/${fav.examId}/favorite');
     return true;
   }
 }

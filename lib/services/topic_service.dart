@@ -1,46 +1,29 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../core/constants.dart';
 import '../models/topic.dart';
+import 'api_client.dart';
 
+// TopicService — gọi API chủ đề/bộ đề qua ApiClient dùng chung:
+// token tự lấy từ phiên đăng nhập (Session), có timeout 15 giây và
+// tự làm mới token khi hết hạn. Trước đây service giữ một token
+// truyền qua constructor — token bị "đóng băng" lúc mở màn, hết hạn
+// là lỗi tại chỗ, lại dễ truyền nhầm tài khoản (vụ khung truyền
+// dev:thinh). Đã chuyển sang ApiClient tối 29/11/2026.
 class TopicService {
-  final String token;
+  TopicService({ApiClient? api}) : _api = api ?? ApiClient();
 
-  TopicService(this.token);
-
-  Map<String, String> get _headers => {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      };
-
-  dynamic _data(http.Response res) {
-    final body = jsonDecode(res.body);
-    if (res.statusCode >= 200 &&
-        res.statusCode < 300 &&
-        body['success'] == true) {
-      return body['data'];
-    }
-    throw Exception(body['message'] ?? 'Lỗi ${res.statusCode}');
-  }
+  final ApiClient _api;
 
   Future<List<Topic>> getMine() async {
-    final data = _data(
-      await http.get(Uri.parse('${baseUrl}topics/mine'), headers: _headers),
-    );
+    final data = await _api.get('topics/mine');
     return (data as List)
         .map((e) => Topic.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<List<Topic>> getPublic({String query = ''}) async {
-    final uri = query.isEmpty
-        ? Uri.parse('${baseUrl}topics/public')
-        : Uri.parse(
-            '${baseUrl}topics/public?q=${Uri.encodeQueryComponent(query)}',
-          );
-    final data = _data(await http.get(uri, headers: _headers));
+    final data = await _api.get(
+      'topics/public',
+      query: query.isEmpty ? null : {'q': query},
+    );
     return (data['items'] as List)
         .map((e) => Topic.fromJson(e as Map<String, dynamic>))
         .toList();
@@ -51,17 +34,11 @@ class TopicService {
     required String description,
     required bool isPublic,
   }) async {
-    final data = _data(
-      await http.post(
-        Uri.parse('${baseUrl}topics'),
-        headers: _headers,
-        body: jsonEncode({
-          'name': name.trim(),
-          'description': description.trim(),
-          'visibility': isPublic ? 'PUBLIC' : 'PRIVATE',
-        }),
-      ),
-    );
+    final data = await _api.post('topics', {
+      'name': name.trim(),
+      'description': description.trim(),
+      'visibility': isPublic ? 'PUBLIC' : 'PRIVATE',
+    });
     return Topic.fromJson(data as Map<String, dynamic>);
   }
 
@@ -71,65 +48,37 @@ class TopicService {
     required String description,
     required bool isPublic,
   }) async {
-    final data = _data(
-      await http.patch(
-        Uri.parse('${baseUrl}topics/$id'),
-        headers: _headers,
-        body: jsonEncode({
-          'name': name.trim(),
-          'description': description.trim(),
-          'visibility': isPublic ? 'PUBLIC' : 'PRIVATE',
-        }),
-      ),
-    );
+    final data = await _api.patch('topics/$id', {
+      'name': name.trim(),
+      'description': description.trim(),
+      'visibility': isPublic ? 'PUBLIC' : 'PRIVATE',
+    });
     return Topic.fromJson(data as Map<String, dynamic>);
   }
 
   Future<void> deleteTopic(String id) async {
-    _data(
-      await http.delete(
-        Uri.parse('${baseUrl}topics/$id'),
-        headers: _headers,
-      ),
-    );
+    await _api.delete('topics/$id');
   }
 
   Future<List<TopicExam>> getExams(String topicId) async {
-    final data = _data(
-      await http.get(
-        Uri.parse('${baseUrl}topics/$topicId/exams'),
-        headers: _headers,
-      ),
-    );
+    final data = await _api.get('topics/$topicId/exams');
     return (data as List)
         .map((e) => TopicExam.fromJson(e as Map<String, dynamic>))
         .toList();
   }
 
   Future<Topic> getTopic(String topicId) async {
-    final data = _data(
-      await http.get(
-        Uri.parse('${baseUrl}topics/$topicId'),
-        headers: _headers,
-      ),
-    );
+    final data = await _api.get('topics/$topicId');
     return Topic.fromJson(data as Map<String, dynamic>);
   }
 
   Future<TopicExam> getExam(String examId) async {
-    final data = _data(
-      await http.get(
-        Uri.parse('${baseUrl}exams/$examId'),
-        headers: _headers,
-      ),
-    );
+    final data = await _api.get('exams/$examId');
     return TopicExam.fromJson(data as Map<String, dynamic>);
   }
 
   Future<Map<String, int>> getDoneAttempts() async {
-    final data = _data(
-      await http.get(Uri.parse('${baseUrl}attempts/mine'), headers: _headers),
-    );
+    final data = await _api.get('attempts/mine');
     final counts = <String, int>{};
     for (final e in data as List) {
       final examId = (e as Map<String, dynamic>)['examId'] as String?;
@@ -141,12 +90,7 @@ class TopicService {
   }
 
   Future<int> getDifficultyCount(String topicId) async {
-    final data = _data(
-      await http.get(
-        Uri.parse('${baseUrl}topics/$topicId/questions'),
-        headers: _headers,
-      ),
-    );
+    final data = await _api.get('topics/$topicId/questions');
     final levels = <String>{};
     for (final e in data as List) {
       final d = (e as Map<String, dynamic>)['difficulty'] as String?;
@@ -156,12 +100,9 @@ class TopicService {
   }
 
   Future<String> startAttempt(String examId, {String? pin}) async {
-    final data = _data(
-      await http.post(
-        Uri.parse('${baseUrl}exams/$examId/attempts'),
-        headers: _headers,
-        body: jsonEncode(pin == null ? {} : {'pin': pin}),
-      ),
+    final data = await _api.post(
+      'exams/$examId/attempts',
+      pin == null ? <String, dynamic>{} : {'pin': pin},
     );
     return (data as Map<String, dynamic>)['attemptId'] as String;
   }
@@ -170,27 +111,16 @@ class TopicService {
     required String topicId,
     required String title,
   }) async {
-    final data = _data(
-      await http.post(
-        Uri.parse('${baseUrl}topics/$topicId/exams'),
-        headers: _headers,
-        body: jsonEncode({
-          'title': title.trim(),
-          'mode': 'RANDOM',
-          'counts': {'easy': 2, 'medium': 2, 'hard': 1},
-        }),
-      ),
-    );
+    final data = await _api.post('topics/$topicId/exams', {
+      'title': title.trim(),
+      'mode': 'RANDOM',
+      'counts': {'easy': 2, 'medium': 2, 'hard': 1},
+    });
     return TopicExam.fromJson(data as Map<String, dynamic>);
   }
 
   Future<Map<String, dynamic>> joinTopic(String topicId) async {
-    final data = _data(
-      await http.post(
-        Uri.parse('${baseUrl}topics/$topicId/join'),
-        headers: _headers,
-      ),
-    );
+    final data = await _api.post('topics/$topicId/join');
     return data as Map<String, dynamic>;
   }
 }

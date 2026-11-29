@@ -1,35 +1,17 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../core/constants.dart';
 import '../models/friend.dart';
+import 'api_client.dart';
 
+// FriendService — bạn bè (MH-15), gọi qua ApiClient dùng chung
+// (token theo phiên đăng nhập, có timeout và tự làm mới token).
+// Đã bỏ token truyền qua constructor tối 29/11/2026.
 class FriendService {
-  final String token;
+  FriendService({ApiClient? api}) : _api = api ?? ApiClient();
 
-  FriendService(this.token);
-
-  Map<String, String> get _headers => {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      };
-
-  dynamic _data(http.Response res) {
-    final body = jsonDecode(res.body);
-    if (res.statusCode >= 200 &&
-        res.statusCode < 300 &&
-        body['success'] == true) {
-      return body['data'];
-    }
-    throw Exception(body['message'] ?? 'Lỗi ${res.statusCode}');
-  }
+  final ApiClient _api;
 
   Future<({List<Friend> friends, List<FriendRequest> pending})>
       getFriends() async {
-    final data = _data(
-      await http.get(Uri.parse('${baseUrl}friends'), headers: _headers),
-    );
+    final data = await _api.get('friends');
     return (
       friends: (data['friends'] as List)
           .map((e) => Friend.fromJson(e as Map<String, dynamic>))
@@ -41,48 +23,22 @@ class FriendService {
   }
 
   Future<void> sendRequest(String email) async {
-    _data(
-      await http.post(
-        Uri.parse('${baseUrl}friends/requests'),
-        headers: _headers,
-        body: jsonEncode({'email': email.trim()}),
-      ),
-    );
+    await _api.post('friends/requests', {'email': email.trim()});
   }
 
   Future<void> acceptRequest(String requestId) async {
-    _data(
-      await http.post(
-        Uri.parse('${baseUrl}friends/requests/$requestId/accept'),
-        headers: _headers,
-      ),
-    );
+    await _api.post('friends/requests/$requestId/accept');
   }
 
   Future<void> rejectRequest(String requestId) async {
-    _data(
-      await http.delete(
-        Uri.parse('${baseUrl}friends/requests/$requestId'),
-        headers: _headers,
-      ),
-    );
+    await _api.delete('friends/requests/$requestId');
   }
 
   Future<void> cancelRequest(String requestId) async {
-    _data(
-      await http.delete(
-        Uri.parse('${baseUrl}friends/requests/$requestId'),
-        headers: _headers,
-      ),
-    );
+    await _api.delete('friends/requests/$requestId');
   }
 
   Future<void> unfriend(String userId) async {
-    _data(
-      await http.delete(
-        Uri.parse('${baseUrl}friends/$userId'),
-        headers: _headers,
-      ),
-    );
+    await _api.delete('friends/$userId');
   }
 }

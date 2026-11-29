@@ -10,14 +10,12 @@ import 'mh25_tao_sua_bo_de_screen.dart';
 import 'mh26_cai_dat_bo_de_screen.dart';
 
 class Mh08ChiTietBoDeScreen extends StatefulWidget {
-  final String token;
   final Topic topic;
   final TopicExam exam;
   final int doneCount;
 
   const Mh08ChiTietBoDeScreen({
     super.key,
-    required this.token,
     required this.topic,
     required this.exam,
     required this.doneCount,
@@ -44,8 +42,8 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
   @override
   void initState() {
     super.initState();
-    _service = TopicService(widget.token);
-    _favService = FavoriteService(widget.token);
+    _service = TopicService();
+    _favService = FavoriteService();
     _exam = widget.exam;
     _loadDifficulties();
     _loadFav();

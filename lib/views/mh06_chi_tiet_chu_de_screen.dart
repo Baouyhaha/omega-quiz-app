@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../models/favorite.dart';
 import '../models/topic.dart';
+import '../services/session.dart';
 import '../services/favorite_service.dart';
 import '../services/topic_service.dart';
 import 'mh07_danh_sach_bo_de_screen.dart';
@@ -10,12 +11,10 @@ import 'mh08_chi_tiet_bo_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
 
 class Mh06ChiTietChuDeScreen extends StatefulWidget {
-  final String token;
   final Topic topic;
 
   const Mh06ChiTietChuDeScreen({
     super.key,
-    required this.token,
     required this.topic,
   });
 
@@ -38,8 +37,8 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   @override
   void initState() {
     super.initState();
-    _service = TopicService(widget.token);
-    _favService = FavoriteService(widget.token);
+    _service = TopicService();
+    _favService = FavoriteService();
     _topic = widget.topic;
     _loadExams();
     _checkOwner();
@@ -121,7 +120,7 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => Mh20TaoSuaChuDeScreen(
-          token: widget.token,
+          token: Session.token ?? 'dev:thinh',
           topic: _topic,
         ),
       ),
@@ -447,7 +446,6 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
                       context,
                       MaterialPageRoute(
                         builder: (_) => Mh07DanhSachBoDeScreen(
-                          token: widget.token,
                           topic: _topic,
                         ),
                       ),
@@ -543,7 +541,6 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
                         context,
                         MaterialPageRoute(
                           builder: (_) => Mh08ChiTietBoDeScreen(
-                            token: widget.token,
                             topic: _topic,
                             exam: exam,
                             doneCount: _done[exam.id] ?? 0,

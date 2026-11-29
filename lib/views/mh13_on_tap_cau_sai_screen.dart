@@ -12,9 +12,8 @@ import '../models/study.dart';
 import '../services/study_service.dart';
 
 class Mh13OnTapCauSaiScreen extends StatefulWidget {
-  final String token;
 
-  const Mh13OnTapCauSaiScreen({super.key, required this.token});
+  const Mh13OnTapCauSaiScreen({super.key});
 
   @override
   State<Mh13OnTapCauSaiScreen> createState() =>
@@ -38,7 +37,7 @@ class _Mh13OnTapCauSaiScreenState extends State<Mh13OnTapCauSaiScreen> {
   @override
   void initState() {
     super.initState();
-    _service = StudyService(widget.token);
+    _service = StudyService();
     _load();
   }
 

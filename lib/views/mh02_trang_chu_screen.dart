@@ -185,7 +185,6 @@ class Mh02TrangChuScreen extends StatelessWidget {
       context,
       MaterialPageRoute(
         builder: (_) => Mh06ChiTietChuDeScreen(
-          token: Session.token ?? 'dev:thinh',
           topic: topic,
         ),
       ),

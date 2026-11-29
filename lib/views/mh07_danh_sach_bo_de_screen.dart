@@ -9,12 +9,10 @@ import 'mh08_chi_tiet_bo_de_screen.dart';
 import 'mh25_tao_sua_bo_de_screen.dart';
 
 class Mh07DanhSachBoDeScreen extends StatefulWidget {
-  final String token;
   final Topic topic;
 
   const Mh07DanhSachBoDeScreen({
     super.key,
-    required this.token,
     required this.topic,
   });
 
@@ -36,8 +34,8 @@ class _Mh07DanhSachBoDeScreenState
   @override
   void initState() {
     super.initState();
-    _service = TopicService(widget.token);
-    _favService = FavoriteService(widget.token);
+    _service = TopicService();
+    _favService = FavoriteService();
     _load();
   }
 
@@ -180,7 +178,6 @@ class _Mh07DanhSachBoDeScreenState
               context,
               MaterialPageRoute(
                 builder: (_) => Mh08ChiTietBoDeScreen(
-                  token: widget.token,
                   topic: widget.topic,
                   exam: exam,
                   doneCount: _done[exam.id] ?? 0,

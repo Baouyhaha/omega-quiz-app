@@ -13,9 +13,8 @@ import 'mh05_chu_de_screen.dart';
 import 'mh13_on_tap_cau_sai_screen.dart';
 
 class Mh12LichSuScreen extends StatefulWidget {
-  final String token;
 
-  const Mh12LichSuScreen({super.key, required this.token});
+  const Mh12LichSuScreen({super.key});
 
   @override
   State<Mh12LichSuScreen> createState() => _Mh12LichSuScreenState();
@@ -30,7 +29,7 @@ class _Mh12LichSuScreenState extends State<Mh12LichSuScreen> {
   @override
   void initState() {
     super.initState();
-    _service = StudyService(widget.token);
+    _service = StudyService();
     _load();
   }
 
@@ -59,7 +58,7 @@ class _Mh12LichSuScreenState extends State<Mh12LichSuScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Mh13OnTapCauSaiScreen(token: widget.token),
+        builder: (_) => Mh13OnTapCauSaiScreen(),
       ),
     );
   }
@@ -68,7 +67,7 @@ class _Mh12LichSuScreenState extends State<Mh12LichSuScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => Mh05ChuDeScreen(token: widget.token),
+        builder: (_) => Mh05ChuDeScreen(),
       ),
     );
   }

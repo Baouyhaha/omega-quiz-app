@@ -322,7 +322,6 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
                 context,
                 MaterialPageRoute(
                   builder: (_) => Mh12LichSuScreen(
-                    token: Session.token ?? 'dev:uy',
                   ),
                 ),
               ),

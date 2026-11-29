@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../models/friend.dart';
+import '../services/session.dart';
 import '../services/friend_service.dart';
 import '../utils/rank_helper.dart' hide pointsToNextRank;
 
 class Mh15BanBeScreen extends StatefulWidget {
-  final String token;
 
-  const Mh15BanBeScreen({super.key, required this.token});
+  const Mh15BanBeScreen({super.key});
 
   @override
   State<Mh15BanBeScreen> createState() => _Mh15BanBeScreenState();
@@ -30,10 +30,16 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
   @override
   void initState() {
     super.initState();
-    _service = FriendService(widget.token);
-    _myUid = widget.token.contains(':')
-        ? widget.token.split(':').last
-        : widget.token;
+    _service = FriendService();
+    // Ma nguoi dung lay tu ho so phien dang nhap (Google). Che do
+    // dev khong co ho so thi suy tu token dev (dang dev:<uid>).
+    // Truoc day suy tu chuoi token that — token Google khong co
+    // dang do nen man ban be khong nhan ra "day la minh".
+    final phien = Session.token;
+    _myUid = Session.profile?['uid'] as String? ??
+        (phien != null && phien.startsWith('dev:')
+            ? phien.substring(4)
+            : '');
     _load();
   }
 

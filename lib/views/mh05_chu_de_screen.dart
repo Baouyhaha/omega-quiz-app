@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
 import '../models/topic.dart';
+import '../services/session.dart';
 import '../services/topic_service.dart';
 import 'mh06_chi_tiet_chu_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
 
 class Mh05ChuDeScreen extends StatefulWidget {
-  final String token;
 
-  const Mh05ChuDeScreen({super.key, required this.token});
+  const Mh05ChuDeScreen({super.key});
 
   @override
   State<Mh05ChuDeScreen> createState() => _Mh05ChuDeScreenState();
@@ -25,7 +25,7 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
   @override
   void initState() {
     super.initState();
-    _service = TopicService(widget.token);
+    _service = TopicService();
     _load();
   }
 
@@ -69,7 +69,6 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => Mh06ChiTietChuDeScreen(
-          token: widget.token,
           topic: topic,
         ),
       ),
@@ -82,7 +81,7 @@ class _Mh05ChuDeScreenState extends State<Mh05ChuDeScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => Mh20TaoSuaChuDeScreen(
-          token: widget.token,
+          token: Session.token ?? 'dev:thinh',
           topic: topic,
         ),
       ),

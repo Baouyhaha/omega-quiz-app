@@ -33,7 +33,7 @@ class _Mh20TaoSuaChuDeScreenState extends State<Mh20TaoSuaChuDeScreen> {
   @override
   void initState() {
     super.initState();
-    _service = TopicService(widget.token);
+    _service = TopicService();
     _nameController = TextEditingController(text: widget.topic?.name ?? '');
     _descController =
         TextEditingController(text: widget.topic?.description ?? '');

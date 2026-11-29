@@ -1,29 +1,13 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
-import '../core/constants.dart';
 import '../models/study.dart';
+import 'api_client.dart';
 
+// StudyService — lịch sử làm bài + ôn câu sai (MH-12/MH-13), gọi qua
+// ApiClient dùng chung (token theo phiên đăng nhập, có timeout và
+// tự làm mới token). Đã bỏ token truyền qua constructor tối 29/11/2026.
 class StudyService {
-  final String token;
+  StudyService({ApiClient? api}) : _api = api ?? ApiClient();
 
-  StudyService(this.token);
-
-  Map<String, String> get _headers {
-    return {
-      'Authorization': 'Bearer $token',
-      'Content-Type': 'application/json',
-    };
-  }
-
-  Map<String, dynamic> _unwrap(String body) {
-    final decoded = jsonDecode(body) as Map<String, dynamic>;
-    if (decoded['success'] != true) {
-      throw Exception(decoded['message'] ?? 'Lỗi máy chủ');
-    }
-    return decoded;
-  }
+  final ApiClient _api;
 
   List<StudyQuestion> _questionList(dynamic data) {
     if (data is! List) return [];
@@ -36,39 +20,26 @@ class StudyService {
     String topicId, {
     String? difficulty,
   }) async {
-    var url = '${baseUrl}topics/$topicId/questions';
-    if (difficulty != null && difficulty.isNotEmpty) {
-      url += '?difficulty=$difficulty';
-    }
-    final res = await http.get(Uri.parse(url), headers: _headers);
-    final decoded = _unwrap(res.body);
-    return _questionList(decoded['data']);
+    final data = await _api.get(
+      'topics/$topicId/questions',
+      query: (difficulty == null || difficulty.isEmpty)
+          ? null
+          : {'difficulty': difficulty},
+    );
+    return _questionList(data);
   }
 
   Future<List<StudyQuestion>> getWrongQuestions() async {
-    final res = await http.get(
-      Uri.parse('${baseUrl}reviews/wrong'),
-      headers: _headers,
-    );
-    final decoded = _unwrap(res.body);
-    return _questionList(decoded['data']);
+    final data = await _api.get('reviews/wrong');
+    return _questionList(data);
   }
 
   Future<void> removeWrongQuestion(String questionId) async {
-    final res = await http.delete(
-      Uri.parse('${baseUrl}reviews/wrong/$questionId'),
-      headers: _headers,
-    );
-    _unwrap(res.body);
+    await _api.delete('reviews/wrong/$questionId');
   }
 
   Future<List<AttemptHistory>> getHistory() async {
-    final res = await http.get(
-      Uri.parse('${baseUrl}attempts/mine'),
-      headers: _headers,
-    );
-    final decoded = _unwrap(res.body);
-    final data = decoded['data'];
+    final data = await _api.get('attempts/mine');
     if (data is! List) return [];
     return data
         .map((e) => AttemptHistory.fromJson(e as Map<String, dynamic>))
@@ -76,12 +47,7 @@ class StudyService {
   }
 
   Future<List<StudyQuestion>> getAttemptReview(String attemptId) async {
-    final res = await http.get(
-      Uri.parse('${baseUrl}attempts/$attemptId/review'),
-      headers: _headers,
-    );
-    final decoded = _unwrap(res.body);
-    final data = decoded['data'];
+    final data = await _api.get('attempts/$attemptId/review');
     if (data is! Map<String, dynamic>) return [];
     final questions = data['questions'];
     if (questions is! List) return [];

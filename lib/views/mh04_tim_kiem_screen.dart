@@ -281,7 +281,6 @@ class _Mh04TimKiemScreenState extends State<Mh04TimKiemScreen> {
       context,
       MaterialPageRoute(
         builder: (_) => Mh06ChiTietChuDeScreen(
-          token: Session.token ?? 'dev:thinh',
           topic: topic,
         ),
       ),
@@ -295,8 +294,7 @@ class _Mh04TimKiemScreenState extends State<Mh04TimKiemScreen> {
   /// kiểu Exam đó. Đã sửa 29/11.) Lỗi thì hiện SnackBar.
   Future<void> _moChiTietBoDe(BuildContext context, String examId) async {
     try {
-      final token = Session.token ?? 'dev:thinh';
-      final service = TopicService(token);
+      final service = TopicService();
       final exam = await service.getExam(examId);
       final topic = await service.getTopic(exam.topicId);
       final done = await service.getDoneAttempts();
@@ -305,7 +303,6 @@ class _Mh04TimKiemScreenState extends State<Mh04TimKiemScreen> {
         context,
         MaterialPageRoute(
           builder: (_) => Mh08ChiTietBoDeScreen(
-            token: token,
             topic: topic,
             exam: exam,
             doneCount: done[examId] ?? 0,
