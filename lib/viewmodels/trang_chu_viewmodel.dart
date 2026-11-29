@@ -1,5 +1,6 @@
 // TrangChuViewModel — dữ liệu trang chủ MH-02 (T40).
-// Gọi 3 API khi mở trang chủ: topics/mine, topics/public, invitations/mine.
+// Gọi API khi mở trang chủ: topics/mine, topics/public và
+// invitations/mine (tải độc lập để tự đồng bộ lời mời).
 // Bộ đề mới: lấy bộ đề của từng chủ đề công khai rồi gộp lại, lấy tối đa 5.
 import 'package:flutter/foundation.dart';
 
@@ -23,11 +24,10 @@ class TrangChuViewModel extends ChangeNotifier {
     loi = null;
     notifyListeners();
     try {
-      // Chủ đề của tôi + chủ đề công khai + lời mời: gọi song song.
+      // Chủ đề của tôi + chủ đề công khai: gọi song song.
       final results = await Future.wait([
         _api.get('topics/mine'),
         _api.get('topics/public', query: {'limit': '20'}),
-        _api.get('invitations/mine'),
       ]);
       chuDeCuaToi = (results[0] as List)
           .map((e) => Topic.fromJson(e as Map<String, dynamic>))
@@ -36,21 +36,42 @@ class TrangChuViewModel extends ChangeNotifier {
       chuDeCongKhai = (pageCongKhai['items'] as List)
           .map((e) => Topic.fromJson(e as Map<String, dynamic>))
           .toList();
-      loiMoiCho = (results[2] as List).cast<Map<String, dynamic>>();
-
     } on ApiException catch (e) {
       loi = e.message;
     } catch (_) {
       loi = 'Không tải được trang chủ. Kiểm tra API local đã chạy chưa.';
     }
+    // Lời mời tải độc lập: lỗi ở phần lời mời không làm sập cả
+    // trang chủ, và ngược lại (trước đây gộp chung một Future.wait
+    // nên một API lỗi là mất cả thẻ lời mời).
+    await taiLoiMoi();
     dangTai = false;
     notifyListeners();
+  }
+
+  /// Tải riêng lời mời đang chờ — gọi khi mở trang chủ, khi quay
+  /// lại tab Trang chủ và sau khi tham gia/từ chối (tự đồng bộ).
+  Future<void> taiLoiMoi() async {
+    try {
+      final data = await _api.get('invitations/mine');
+      loiMoiCho = (data as List).cast<Map<String, dynamic>>();
+      notifyListeners();
+    } catch (_) {
+      // Giữ danh sách cũ nếu tải lại thất bại.
+    }
   }
 
   /// Chấp nhận lời mời: gọi POST invitations/{id}/accept rồi tải lại trang chủ
   /// (lời mời biến mất khỏi danh sách chờ, chủ đề xuất hiện ở "Chủ đề của tôi").
   Future<void> chapNhanLoiMoi(String invitationId) async {
     await _api.post('invitations/$invitationId/accept');
+    await taiTrangChu();
+  }
+
+  /// Từ chối lời mời: gọi POST invitations/{id}/decline rồi tải
+  /// lại trang chủ (thẻ lời mời biến mất hẳn, không chỉ ẩn tạm).
+  Future<void> tuChoiLoiMoi(String invitationId) async {
+    await _api.post('invitations/$invitationId/decline');
     await taiTrangChu();
   }
 

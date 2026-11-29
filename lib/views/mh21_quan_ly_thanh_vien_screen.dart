@@ -88,22 +88,39 @@ class _Mh21QuanLyThanhVienScreenState
     }
   }
 
+  // Mời hàng loạt: ô nhập nhận nhiều email — mỗi dòng một email
+  // hoặc cách nhau bằng dấu phẩy/chấm phẩy. Tách, lọc email hợp
+  // lệ, bỏ trùng rồi gửi MỘT lần (API nhận mảng emails và kiểm
+  // tra hạn mức theo tổng số).
+  List<String> _tachEmails(String raw) {
+    final seen = <String>{};
+    final out = <String>[];
+    for (final part in raw.split(RegExp(r'[\s,;]+'))) {
+      final e = part.trim().toLowerCase();
+      if (e.isEmpty || !e.contains('@') || !e.contains('.')) continue;
+      if (seen.add(e)) out.add(e);
+    }
+    return out;
+  }
+
   Future<void> _invite() async {
-    final email = _emailCtrl.text.trim();
-    if (email.isEmpty || !email.contains('@')) {
-      _snack('Nhập email hợp lệ trước khi gửi lời mời');
+    final emails = _tachEmails(_emailCtrl.text);
+    if (emails.isEmpty) {
+      _snack('Nhập ít nhất một email hợp lệ trước khi gửi');
       return;
     }
     setState(() => _sending = true);
     try {
-      await _service.inviteMembers(widget.topicId, [email]);
+      await _service.inviteMembers(widget.topicId, emails);
       if (!mounted) return;
       setState(() {
-        _pendingSession.add(email);
+        _pendingSession.addAll(emails);
         _sending = false;
       });
       _emailCtrl.clear();
-      _snack('Đã gửi lời mời tới $email');
+      _snack(emails.length == 1
+          ? 'Đã gửi lời mời tới ${emails.first}'
+          : 'Đã gửi ${emails.length} lời mời');
     } catch (e) {
       if (!mounted) return;
       setState(() => _sending = false);
@@ -194,9 +211,12 @@ class _Mh21QuanLyThanhVienScreenState
                     const SizedBox(height: 10),
                     TextField(
                       controller: _emailCtrl,
-                      keyboardType: TextInputType.emailAddress,
+                      keyboardType: TextInputType.multiline,
+                      minLines: 1,
+                      maxLines: 5,
                       decoration: const InputDecoration(
-                        hintText: 'Nhập email người muốn mời',
+                        hintText:
+                            'Nhập email — mỗi dòng một email để mời hàng loạt',
                       ),
                     ),
                     const SizedBox(height: 12),

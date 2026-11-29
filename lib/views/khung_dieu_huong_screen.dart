@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../core/app_theme.dart';
+import '../viewmodels/trang_chu_viewmodel.dart';
 import 'mh02_trang_chu_screen.dart';
 import 'mh03_ho_so_screen.dart';
 import 'mh05_chu_de_screen.dart';
@@ -42,7 +44,15 @@ class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
       body: IndexedStack(index: _tab, children: _tabs),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _tab,
-        onDestinationSelected: (i) => setState(() => _tab = i),
+        onDestinationSelected: (i) {
+          // Quay lại tab Trang chủ = tự đồng bộ lại dữ liệu (lời
+          // mời mới, chủ đề mới) — trước đây trang chủ chỉ tải một
+          // lần lúc mở app nên lời mời đến sau không hiện.
+          if (i == 0) {
+            context.read<TrangChuViewModel>().taiTrangChu();
+          }
+          setState(() => _tab = i);
+        },
         indicatorColor: kPrimary.withValues(alpha: 0.15),
         // 5 icon outlined theo ma dung chung cua nhom
         // (menu-duoi-5-muc-chia-se-nhom.md, lay tu MH-20/MH-22):

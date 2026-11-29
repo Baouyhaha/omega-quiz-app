@@ -193,6 +193,19 @@ router.post('/invitations/:id/accept', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+router.post('/invitations/:id/decline', async (req, res, next) => {
+  try {
+    const inv = await repo.get('invitations', req.params.id);
+    if (!inv || inv.status !== 'PENDING') throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy lời mời đang chờ');
+    if (inv.email !== (req.user.email || '').toLowerCase()) {
+      throw new ApiError(403, 'FORBIDDEN', 'Lời mời này không dành cho tài khoản của bạn');
+    }
+    inv.status = 'DECLINED';
+    await repo.put('invitations', inv.id, inv);
+    ok(res, { topicId: inv.topicId }, 'Đã từ chối lời mời');
+  } catch (e) { next(e); }
+});
+
 router.get('/search', async (req, res, next) => {
   try {
     const q = (req.query.q || '').toLowerCase();

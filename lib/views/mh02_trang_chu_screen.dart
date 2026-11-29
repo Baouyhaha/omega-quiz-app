@@ -77,7 +77,9 @@ class Mh02TrangChuScreen extends StatelessWidget {
         final textTheme = Theme.of(context).textTheme;
         return Scaffold(
           body: SafeArea(
-            child: ListView(
+            child: RefreshIndicator(
+              onRefresh: viewModel.taiTrangChu,
+              child: ListView(
               padding: const EdgeInsets.all(16),
               children: [
                 // Chào hỏi + nút tìm kiếm (tạm) + avatar.
@@ -122,9 +124,10 @@ class Mh02TrangChuScreen extends StatelessWidget {
                     onGiaHan: () => Navigator.pushNamed(context, '/mh28'),
                   ),
                 const SizedBox(height: 16),
-                // Lời mời chờ — chỉ hiện khi có lời mời, không có thì ẩn hẳn.
-                // Dữ liệu mẫu hiện chưa có lời mời nào cho tài khoản dev
-                // nên thẻ này chưa hiện — bình thường, không phải lỗi.
+                // Lời mời chờ — chỉ hiện khi có lời mời, không có thì
+                // ẩn hẳn. Tự đồng bộ: tải khi mở app, khi quay lại tab
+                // Trang chủ, khi kéo xuống làm mới và sau khi
+                // tham gia/từ chối.
                 for (final loiMoi in viewModel.loiMoiCho) ...[
                   _TheLoiMoi(
                     key: ValueKey(loiMoi['id']),
@@ -168,6 +171,7 @@ class Mh02TrangChuScreen extends StatelessWidget {
                     )),
 
               ],
+              ),
             ),
           ),
         );
@@ -194,8 +198,8 @@ class Mh02TrangChuScreen extends StatelessWidget {
 }
 
 /// Thẻ 1 lời mời chờ: tên chủ đề + nút Tham gia / Từ chối.
-/// Nút Từ chối chưa có endpoint (API chỉ có chấp nhận) nên tạm thời
-/// chỉ ẩn thẻ ở phía app — đã hỏi Uy thêm endpoint từ chối.
+/// Cả hai nút đều gọi API thật (accept/decline) rồi trang chủ tự
+/// tải lại — thẻ biến mất vì lời mời đã xử lý, không phải ẩn tạm.
 class _TheLoiMoi extends StatefulWidget {
   const _TheLoiMoi({super.key, required this.loiMoi, required this.viewModel});
 
@@ -207,12 +211,10 @@ class _TheLoiMoi extends StatefulWidget {
 }
 
 class _TheLoiMoiState extends State<_TheLoiMoi> {
-  bool _daTuChoi = false;
-  bool _dangChapNhan = false;
+  bool _dangXuLy = false;
 
   @override
   Widget build(BuildContext context) {
-    if (_daTuChoi) return const SizedBox.shrink();
     final textTheme = Theme.of(context).textTheme;
     return Card(
       color: kSuccessTint,
@@ -235,8 +237,8 @@ class _TheLoiMoiState extends State<_TheLoiMoi> {
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    onPressed: _dangChapNhan ? null : _chapNhan,
-                    child: _dangChapNhan
+                    onPressed: _dangXuLy ? null : _chapNhan,
+                    child: _dangXuLy
                         ? const SizedBox(
                             width: 20,
                             height: 20,
@@ -249,7 +251,7 @@ class _TheLoiMoiState extends State<_TheLoiMoi> {
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () => setState(() => _daTuChoi = true),
+                    onPressed: _dangXuLy ? null : _tuChoi,
                     child: const Text('Từ chối'),
                   ),
                 ),
@@ -262,7 +264,7 @@ class _TheLoiMoiState extends State<_TheLoiMoi> {
   }
 
   Future<void> _chapNhan() async {
-    setState(() => _dangChapNhan = true);
+    setState(() => _dangXuLy = true);
     try {
       await widget.viewModel
           .chapNhanLoiMoi(widget.loiMoi['id'] as String);
@@ -271,7 +273,20 @@ class _TheLoiMoiState extends State<_TheLoiMoi> {
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(e.message)));
     } finally {
-      if (mounted) setState(() => _dangChapNhan = false);
+      if (mounted) setState(() => _dangXuLy = false);
+    }
+  }
+
+  Future<void> _tuChoi() async {
+    setState(() => _dangXuLy = true);
+    try {
+      await widget.viewModel.tuChoiLoiMoi(widget.loiMoi['id'] as String);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    } finally {
+      if (mounted) setState(() => _dangXuLy = false);
     }
   }
 }

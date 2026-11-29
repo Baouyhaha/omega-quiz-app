@@ -45,6 +45,7 @@ Khi lỗi: `"success": false`, `"data": null`, `message` là thông điệp ngư
 | DELETE | `topics/{id}/members/{userId}` | Xóa thành viên (chỉ chủ sở hữu) |
 | GET | `invitations/mine` | Lời mời đang chờ của tôi (hiện ở trang chủ) |
 | POST | `invitations/{id}/accept` | Chấp nhận lời mời → ghi topic_members |
+| POST | `invitations/{id}/decline` | Từ chối lời mời (chỉ người được mời) → trạng thái DECLINED |
 | POST | `topics/{id}/join` | Tham gia **chủ đề công khai** (chủ đề riêng tư chỉ vào bằng lời mời → 403): kiểm tra hạn mức thành viên theo gói của chủ sở hữu; đã là thành viên thì trả `alreadyMember: true` |
 | GET | `search?q=` | Tìm chủ đề và bộ đề theo từ khóa |
 
