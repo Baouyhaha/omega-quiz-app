@@ -48,8 +48,9 @@ import '../core/dinh_theme.dart';
 /// Màn hình MH-31: chi tiết một tài khoản cho admin — thông tin
 /// tài khoản, gói đang dùng, khóa tài khoản, gán/gia hạn gói
 /// và lịch sử gói.
-/// [accountId]: mã tài khoản cần xem (MH-30 truyền sang). Mở trực
-/// tiếp không có mã thì mặc định xem tài khoản Danh (như bản mock cũ).
+/// [accountId]: mã tài khoản cần xem (MH-30 truyền sang). Không
+/// có mã thì màn hình báo rõ thay vì tự xem tài khoản của người
+/// khác như trước.
 class Mh31AdminChiTietTaiKhoanScreen extends StatefulWidget {
   const Mh31AdminChiTietTaiKhoanScreen({super.key, this.accountId});
 
@@ -62,7 +63,7 @@ class Mh31AdminChiTietTaiKhoanScreen extends StatefulWidget {
 
 class _Mh31AdminChiTietTaiKhoanScreenState
     extends State<Mh31AdminChiTietTaiKhoanScreen> {
-  String get _accountId => widget.accountId ?? 'danh';
+  String get _accountId => widget.accountId ?? '';
 
   ApiAdminUserDetail? _detail;
   List<ApiAdminPlan> _plans = [];
@@ -81,6 +82,13 @@ class _Mh31AdminChiTietTaiKhoanScreenState
 
   /// Tai chi tiet tai khoan + danh sach goi tu API.
   Future<void> _load() async {
+    if (_accountId.isEmpty) {
+      setState(() {
+        _loading = false;
+        _error = 'Màn này cần mở từ danh sách tài khoản (MH-30).';
+      });
+      return;
+    }
     setState(() {
       _loading = true;
       _error = null;

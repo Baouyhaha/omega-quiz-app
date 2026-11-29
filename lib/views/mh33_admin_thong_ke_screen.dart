@@ -54,8 +54,8 @@ import 'mh33_admin_thong_ke_mock.dart';
 /// Màn hình MH-33: thống kê hệ thống cho admin — 3 thẻ tổng,
 /// biểu đồ cột lượt làm theo ngày, bảng theo bộ đề, bảng theo
 /// chủ đề, danh sách tài khoản gian lận. Tất cả trừ biểu đồ đều
-/// tải từ API admin; biểu đồ vẫn là mock vì API chưa có
-/// endpoint cho lượt làm theo ngày.
+/// tải từ API admin, gồm cả biểu đồ lượt làm theo ngày
+/// (attemptsByDay trong GET /admin/stats).
 class Mh33AdminThongKeScreen extends StatefulWidget {
   const Mh33AdminThongKeScreen({super.key});
 
@@ -333,8 +333,8 @@ class _Mh33AdminThongKeScreenState
                               const SizedBox(height: 16),
 
                               // --- Biểu đồ lượt làm theo ngày ---
-                              // VAN LA MOCK: API chua co endpoint tra
-                              // luot lam theo ngay.
+                              // So that tu GET /admin/stats
+                              // (attemptsByDay, 7 ngay gan nhat).
                               const Text(
                                 'Lượt làm theo ngày',
                                 style: kHeadingStyle,
@@ -446,7 +446,7 @@ class _SystemStatCard extends StatelessWidget {
 /// viền 1px #E9E6F7. 5 cột tím rộng 36px, cách nhau 32px,
 /// giá trị trên cột cách đỉnh cột 3px, đường trục ngang
 /// 1px #E9E6F7, nhãn ngày dưới trục 5px.
-/// VẪN LÀ MOCK — API chưa có endpoint lượt làm theo ngày.
+/// Cột do MH-33 truyền vào từ số liệu thật attemptsByDay.
 /// Chỉ dùng ở MH-33 nên để trong file màn hình này.
 class _ChartCard extends StatelessWidget {
   const _ChartCard({required this.bars});
