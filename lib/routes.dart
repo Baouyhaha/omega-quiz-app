@@ -15,7 +15,6 @@ import 'views/mh15_ban_be_screen.dart';
 import 'views/mh16_doi_khang_screen.dart';
 import 'views/mh17_dot_thi_screen.dart';
 import 'views/mh18_ket_qua_dot_thi_screen.dart';
-import 'views/mh21_quan_ly_thanh_vien_screen.dart';
 import 'views/mh22_quan_ly_cau_hoi_screen.dart';
 import 'views/mh23_soan_sua_cau_hoi_screen.dart';
 import 'views/mh24_import_excel_screen.dart';
@@ -29,7 +28,7 @@ import 'views/mh31_admin_chi_tiet_tai_khoan_screen.dart';
 // Route tap trung cua app chinh (gop 28/11/2026): moi man hinh co
 // the dung khong can tham so bat buoc deu dang ky o day, theo dung
 // cach dang ky cac ban da dung trong file preview cua minh.
-// MH-06, MH-07, MH-08, MH-20 nhan Topic/token qua constructor nen
+// MH-06, MH-07, MH-08, MH-20, MH-21 nhan Topic/chu de qua constructor nen
 // mo bang MaterialPageRoute truc tiep tu man cha (MH-05/MH-07),
 // khong dang ky route ten o day.
 class AppRoutes {
@@ -78,7 +77,6 @@ Map<String, WidgetBuilder> appRoutes() {
     AppRoutes.mh16: (_) => const Mh16DoiKhangScreen(),
     AppRoutes.mh17: (_) => const Mh17DotThiScreen(),
     AppRoutes.mh18: (_) => const Mh18KetQuaDotThiScreen(),
-    AppRoutes.mh21: (_) => const Mh21QuanLyThanhVienScreen(),
     AppRoutes.mh22: (_) => Mh22QuanLyCauHoiScreen(),
     AppRoutes.mh23: (_) => Mh23SoanSuaCauHoiScreen(),
     AppRoutes.mh24: (_) => Mh24ImportExcelScreen(),

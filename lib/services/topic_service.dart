@@ -119,6 +119,23 @@ class TopicService {
     return TopicExam.fromJson(data as Map<String, dynamic>);
   }
 
+  // Thanh vien cua chu de (MH-21, chi chu so huu): danh sach,
+  // moi qua email, xoa thanh vien.
+  Future<List<Map<String, dynamic>>> getMembers(String topicId) async {
+    final data = await _api.get('topics/$topicId/members');
+    return (data as List)
+        .map((e) => e as Map<String, dynamic>)
+        .toList();
+  }
+
+  Future<void> inviteMembers(String topicId, List<String> emails) async {
+    await _api.post('topics/$topicId/invitations', {'emails': emails});
+  }
+
+  Future<void> removeMember(String topicId, String userId) async {
+    await _api.delete('topics/$topicId/members/$userId');
+  }
+
   Future<Map<String, dynamic>> joinTopic(String topicId) async {
     final data = await _api.post('topics/$topicId/join');
     return data as Map<String, dynamic>;

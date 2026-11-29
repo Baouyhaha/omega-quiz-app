@@ -8,6 +8,7 @@ import '../services/auth_service.dart';
 import '../services/session.dart';
 import '../utils/rank_helper.dart';
 import 'mh12_lich_su_screen.dart';
+import 'mh15_ban_be_screen.dart';
 
 // ============================================================
 // MH-03 — Hồ sơ cá nhân
@@ -323,6 +324,24 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
                 MaterialPageRoute(
                   builder: (_) => Mh12LichSuScreen(
                   ),
+                ),
+              ),
+            ),
+          ),
+          // Điểm vào Bạn bè (MH-15): trước đây MH-15 đã nối API
+          // thật nhưng không màn nào mở tới — gắn tại đây tối 29/11.
+          const SizedBox(height: 12),
+          Card(
+            child: ListTile(
+              leading: const Icon(Icons.people_outline, color: kPrimary),
+              title: const Text('Bạn bè',
+                  style: TextStyle(fontWeight: FontWeight.w800)),
+              subtitle: const Text('Lời mời kết bạn · Danh sách bạn bè'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => const Mh15BanBeScreen(),
                 ),
               ),
             ),

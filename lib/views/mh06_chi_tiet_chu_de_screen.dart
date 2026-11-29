@@ -9,6 +9,7 @@ import '../services/topic_service.dart';
 import 'mh07_danh_sach_bo_de_screen.dart';
 import 'mh08_chi_tiet_bo_de_screen.dart';
 import 'mh20_tao_sua_chu_de_screen.dart';
+import 'mh21_quan_ly_thanh_vien_screen.dart';
 
 class Mh06ChiTietChuDeScreen extends StatefulWidget {
   final Topic topic;
@@ -318,6 +319,21 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
               color: const Color(0xFF1D1B2E),
               onPressed: busy ? null : _showForm,
               tooltip: 'Sửa chủ đề',
+            ),
+          if (_topic.isOwner)
+            IconButton(
+              icon: const Icon(Icons.group_outlined),
+              color: const Color(0xFF1D1B2E),
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => Mh21QuanLyThanhVienScreen(
+                    topicId: _topic.id,
+                    topicName: _topic.name,
+                  ),
+                ),
+              ),
+              tooltip: 'Quản lý thành viên',
             ),
           if (_topic.isOwner && !readOnly)
             IconButton(
