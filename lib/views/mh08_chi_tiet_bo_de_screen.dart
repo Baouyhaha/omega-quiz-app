@@ -2,10 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../core/app_theme.dart';
+import '../models/favorite.dart';
 import '../models/topic.dart';
+import '../services/favorite_service.dart';
 import '../services/topic_service.dart';
 import 'mh03_ho_so_screen.dart';
 import 'mh05_chu_de_screen.dart';
+import 'mh25_tao_sua_bo_de_screen.dart';
+import 'mh26_cai_dat_bo_de_screen.dart';
 
 class Mh08ChiTietBoDeScreen extends StatefulWidget {
   final String token;
@@ -28,6 +32,9 @@ class Mh08ChiTietBoDeScreen extends StatefulWidget {
 
 class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
   late final TopicService _service;
+  late final FavoriteService _favService;
+  late TopicExam _exam;
+  bool _isFav = false;
   int _difficultyCount = 0;
   bool _starting = false;
   final List<TextEditingController> _pinControllers =
@@ -40,7 +47,38 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
   void initState() {
     super.initState();
     _service = TopicService(widget.token);
+    _favService = FavoriteService(widget.token);
+    _exam = widget.exam;
     _loadDifficulties();
+    _loadFav();
+  }
+
+  Future<void> _loadFav() async {
+    final fav = await _favService.isFavorite(_exam.id);
+    if (!mounted) return;
+    setState(() => _isFav = fav);
+  }
+
+  Future<void> _reloadExam() async {
+    try {
+      final updated = await _service.getExam(_exam.id);
+      if (!mounted) return;
+      setState(() => _exam = updated);
+    } catch (_) {}
+  }
+
+  Future<void> _toggleFav() async {
+    final fav = FavoriteExam(
+      examId: _exam.id,
+      topicId: widget.topic.id,
+      examTitle: _exam.title,
+      topicName: widget.topic.name,
+      questionCount: _exam.questionCount,
+      durationMinutes: _exam.durationMinutes,
+    );
+    final nowFav = await _favService.toggleFavorite(fav);
+    if (!mounted) return;
+    setState(() => _isFav = nowFav);
   }
 
   @override
@@ -63,19 +101,19 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
   }
 
   int get _attemptsLeft {
-    if (widget.exam.maxAttempts <= 0) return -1;
-    final left = widget.exam.maxAttempts - widget.doneCount;
+    if (_exam.maxAttempts <= 0) return -1;
+    final left = _exam.maxAttempts - widget.doneCount;
     return left < 0 ? 0 : left;
   }
 
   bool get _canStart {
-    if (widget.exam.status != 'open') return false;
+    if (_exam.status != 'open') return false;
     if (_attemptsLeft == 0) return false;
     return true;
   }
 
   String get _answerModeText {
-    switch (widget.exam.showAnswerMode) {
+    switch (_exam.showAnswerMode) {
       case 'IMMEDIATELY':
         return 'Hiện ngay';
       case 'NEVER':
@@ -91,41 +129,8 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
     );
   }
 
-  Future<void> _start() async {
-    String? pin;
-    if (widget.exam.hasPin) {
-      pin = _pinDigits.join();
-      if (pin.length < 4) {
-        _showSnack('Nhập đủ 4 số của mã PIN');
-        return;
-      }
-    }
-    setState(() => _starting = true);
-    try {
-      final attemptId = await _service.startAttempt(
-        widget.exam.id,
-        pin: pin,
-      );
-      if (!mounted) return;
-      setState(() => _starting = false);
-      showDialog(
-        context: context,
-        builder: (_) => AlertDialog(
-          title: const Text('Đã tạo lượt làm'),
-          content: Text('Mã lượt làm: $attemptId\nMàn làm bài (MH-09) sẽ làm tiếp.'),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(context),
-              child: const Text('Đóng'),
-            ),
-          ],
-        ),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      setState(() => _starting = false);
-      _showSnack(e.toString().replaceFirst('Exception: ', ''));
-    }
+  void _start() {
+    Navigator.of(context).pushNamed('/mh09', arguments: _exam.id);
   }
 
   Widget _settingRow(String label, String value) {
@@ -260,7 +265,7 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final exam = widget.exam;
+    final exam = _exam;
     return Scaffold(
       backgroundColor: const Color(0xFFF6F4FF),
       appBar: AppBar(
@@ -279,6 +284,52 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
             color: Color(0xFF1D1B2E),
           ),
         ),
+        actions: [
+          if (widget.topic.isOwner)
+            IconButton(
+              icon: const Icon(Icons.edit_outlined),
+              color: kTextPrimary,
+              tooltip: 'Sửa bộ đề',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Mh25TaoSuaBoDeScreen(
+                      examId: exam.id,
+                      tenCoSan: exam.title,
+                    ),
+                  ),
+                ).then((_) => _reloadExam());
+              },
+            ),
+          if (widget.topic.isOwner)
+            IconButton(
+              icon: const Icon(Icons.settings_outlined),
+              color: kTextPrimary,
+              tooltip: 'Cài đặt bộ đề',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Mh26CaiDatBoDeScreen(
+                      examId: exam.id,
+                      tenBoDe: exam.title,
+                    ),
+                  ),
+                ).then((_) => _reloadExam());
+              },
+            ),
+          IconButton(
+            icon: Icon(
+              _isFav ? Icons.favorite : Icons.favorite_outline,
+              color: _isFav
+                  ? const Color(0xFFE53935)
+                  : const Color(0xFF6E6A8A),
+            ),
+            tooltip: 'Yêu thích',
+            onPressed: _toggleFav,
+          ),
+        ],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
@@ -327,20 +378,6 @@ class _Mh08ChiTietBoDeScreenState extends State<Mh08ChiTietBoDeScreen> {
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 20),
-          const Text(
-            'Nhập mã PIN để vào thi',
-            style: TextStyle(
-              fontSize: 15,
-              fontWeight: FontWeight.w700,
-              color: Color(0xFF1D1B2E),
-            ),
-          ),
-          const SizedBox(height: 12),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-            children: List.generate(4, _pinBox),
           ),
           const SizedBox(height: 20),
           SizedBox(

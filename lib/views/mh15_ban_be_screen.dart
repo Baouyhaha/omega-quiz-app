@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
-import '../core/uy_theme.dart';
 import '../models/friend.dart';
 import '../services/friend_service.dart';
+import '../utils/rank_helper.dart' hide pointsToNextRank;
+import 'mh05_chu_de_screen.dart';
 
 class Mh15BanBeScreen extends StatefulWidget {
   final String token;
@@ -184,15 +185,25 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 4),
-            Text(friend.email, style: const TextStyle(color: kTextSub)),
+            Text(friend.email, style: const TextStyle(color: kTextSecondary)),
             const SizedBox(height: 16),
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Hạng', style: TextStyle(color: kTextSub)),
-                Text(
-                  friend.animalRank,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                const Text('Hạng', style: TextStyle(color: kTextSecondary)),
+                Row(
+                  children: [
+                    Image.asset(
+                      iconRank(friend.animalRank),
+                      width: 24,
+                      height: 24,
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      friend.animalRank,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -200,7 +211,7 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                const Text('Điểm rank', style: TextStyle(color: kTextSub)),
+                const Text('Điểm rank', style: TextStyle(color: kTextSecondary)),
                 Text(
                   '${friend.rankScore} điểm',
                   style: const TextStyle(
@@ -215,7 +226,7 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('Còn thiếu', style: TextStyle(color: kTextSub)),
+                  const Text('Còn thiếu', style: TextStyle(color: kTextSecondary)),
                   Text('$next điểm lên hạng sau'),
                 ],
               ),
@@ -363,12 +374,22 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
                     ),
                     if (request.from.rankScore > 0) ...[
                       const SizedBox(height: 2),
-                      Text(
-                        '${request.from.animalRank} · ${request.from.rankScore} điểm',
-                        style: const TextStyle(
-                          fontSize: 13,
-                          color: Color(0xFF6E6A8A),
-                        ),
+                      Row(
+                        children: [
+                          Image.asset(
+                            iconRank(request.from.animalRank),
+                            width: 24,
+                            height: 24,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${request.from.animalRank} · ${request.from.rankScore} điểm',
+                            style: const TextStyle(
+                              fontSize: 13,
+                              color: Color(0xFF6E6A8A),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ],
@@ -526,7 +547,7 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 24),
       child: Center(
-        child: Text(message, style: const TextStyle(color: kTextSub)),
+        child: Text(message, style: const TextStyle(color: kTextSecondary)),
       ),
     );
   }
@@ -576,7 +597,7 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
                           keyboardType: TextInputType.emailAddress,
                           enabled: !_sending,
                           decoration: InputDecoration(
-                            hintText: 'Tìm bạn theo tên/email',
+                            hintText: 'Tìm bạn theo email',
                             hintStyle: const TextStyle(
                               color: Color(0xFF6E6A8A),
                             ),
@@ -634,6 +655,16 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
         selectedLabelStyle: const TextStyle(fontSize: 11),
         unselectedLabelStyle: const TextStyle(fontSize: 11),
         currentIndex: 4,
+        onTap: (i) {
+          if (i == 1) {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Mh05ChuDeScreen(token: widget.token),
+              ),
+            );
+          }
+        },
         items: const [
           BottomNavigationBarItem(icon: Icon(Icons.home_outlined), label: 'Trang chủ'),
           BottomNavigationBarItem(icon: Icon(Icons.layers_outlined), label: 'Chủ đề'),

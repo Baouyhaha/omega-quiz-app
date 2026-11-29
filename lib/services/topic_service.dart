@@ -106,6 +106,26 @@ class TopicService {
         .toList();
   }
 
+  Future<Topic> getTopic(String topicId) async {
+    final data = _data(
+      await http.get(
+        Uri.parse('${baseUrl}topics/$topicId'),
+        headers: _headers,
+      ),
+    );
+    return Topic.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<TopicExam> getExam(String examId) async {
+    final data = _data(
+      await http.get(
+        Uri.parse('${baseUrl}exams/$examId'),
+        headers: _headers,
+      ),
+    );
+    return TopicExam.fromJson(data as Map<String, dynamic>);
+  }
+
   Future<Map<String, int>> getDoneAttempts() async {
     final data = _data(
       await http.get(Uri.parse('${baseUrl}attempts/mine'), headers: _headers),
@@ -162,5 +182,15 @@ class TopicService {
       ),
     );
     return TopicExam.fromJson(data as Map<String, dynamic>);
+  }
+
+  Future<Map<String, dynamic>> joinTopic(String topicId) async {
+    final data = _data(
+      await http.post(
+        Uri.parse('${baseUrl}topics/$topicId/join'),
+        headers: _headers,
+      ),
+    );
+    return data as Map<String, dynamic>;
   }
 }

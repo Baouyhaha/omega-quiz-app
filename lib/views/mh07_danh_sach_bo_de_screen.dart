@@ -1,11 +1,14 @@
 import 'package:flutter/material.dart';
 
 import '../core/app_theme.dart';
+import '../models/favorite.dart';
 import '../models/topic.dart';
+import '../services/favorite_service.dart';
 import '../services/topic_service.dart';
 import 'mh03_ho_so_screen.dart';
 import 'mh05_chu_de_screen.dart';
 import 'mh08_chi_tiet_bo_de_screen.dart';
+import 'mh25_tao_sua_bo_de_screen.dart';
 
 class Mh07DanhSachBoDeScreen extends StatefulWidget {
   final String token;
@@ -25,6 +28,8 @@ class Mh07DanhSachBoDeScreen extends StatefulWidget {
 class _Mh07DanhSachBoDeScreenState
     extends State<Mh07DanhSachBoDeScreen> {
   late final TopicService _service;
+  late final FavoriteService _favService;
+  Set<String> _favs = {};
   bool _loading = true;
   String? _error;
   List<TopicExam> _exams = [];
@@ -34,6 +39,7 @@ class _Mh07DanhSachBoDeScreenState
   void initState() {
     super.initState();
     _service = TopicService(widget.token);
+    _favService = FavoriteService(widget.token);
     _load();
   }
 
@@ -45,10 +51,12 @@ class _Mh07DanhSachBoDeScreenState
     try {
       final exams = await _service.getExams(widget.topic.id);
       final done = await _service.getDoneAttempts();
+      final favs = await _favService.getFavorites();
       if (!mounted) return;
       setState(() {
         _exams = exams;
         _done = done;
+        _favs = favs.map((e) => e.examId).toSet();
         _loading = false;
       });
     } catch (e) {
@@ -64,6 +72,26 @@ class _Mh07DanhSachBoDeScreenState
     if (exam.maxAttempts <= 0) return '';
     final left = exam.maxAttempts - (_done[exam.id] ?? 0);
     return ' · còn ${left < 0 ? 0 : left} lượt';
+  }
+
+  Future<void> _toggleFav(TopicExam exam) async {
+    final fav = FavoriteExam(
+      examId: exam.id,
+      topicId: widget.topic.id,
+      examTitle: exam.title,
+      topicName: widget.topic.name,
+      questionCount: exam.questionCount,
+      durationMinutes: exam.durationMinutes,
+    );
+    final nowFav = await _favService.toggleFavorite(fav);
+    if (!mounted) return;
+    setState(() {
+      if (nowFav) {
+        _favs.add(exam.id);
+      } else {
+        _favs.remove(exam.id);
+      }
+    });
   }
 
   Widget _statusChip(TopicExam exam) {
@@ -120,7 +148,23 @@ class _Mh07DanhSachBoDeScreenState
                 : '${exam.questionCount} câu${_attemptsText(exam)}',
             style: const TextStyle(color: Color(0xFF6E6A8A)),
           ),
-          trailing: _statusChip(exam),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton(
+                icon: Icon(
+                  _favs.contains(exam.id)
+                      ? Icons.favorite
+                      : Icons.favorite_outline,
+                  color: _favs.contains(exam.id)
+                      ? const Color(0xFFE53935)
+                      : const Color(0xFFB9B3D1),
+                ),
+                onPressed: () => _toggleFav(exam),
+              ),
+              _statusChip(exam),
+            ],
+          ),
           onTap: () {
             if (exam.status != 'open') {
               ScaffoldMessenger.of(context).showSnackBar(
@@ -171,6 +215,24 @@ class _Mh07DanhSachBoDeScreenState
             color: Color(0xFF1D1B2E),
           ),
         ),
+        actions: [
+          if (widget.topic.isOwner)
+            IconButton(
+              icon: const Icon(Icons.add),
+              color: kTextPrimary,
+              tooltip: 'Tạo bộ đề',
+              onPressed: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (_) => Mh25TaoSuaBoDeScreen(
+                      topicId: widget.topic.id,
+                    ),
+                  ),
+                ).then((_) => _load());
+              },
+            ),
+        ],
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator(color: kPrimary))
