@@ -24,11 +24,25 @@ import 'mh06_chi_tiet_chu_de_screen.dart';
 import 'mh08_chi_tiet_bo_de_screen.dart';
 import '../viewmodels/trang_chu_viewmodel.dart';
 
-// Tên hiển thị tạm — tài khoản dev là Ngô Thành Danh; chờ API hồ sơ
-// (task khác) rồi nối tên thật sau. Số ngày dùng thử cũng tạm thời,
-// chờ task gói thuê bao nối API thật — không phải số liệu bịa để khoe.
-const _tenNguoiDungTam = 'Danh';
-const _ngayDungThuConLaiTam = 3;
+// Tên người dùng + số ngày dùng thử lấy từ hồ sơ phiên đăng nhập
+// (Session.profile do API /auth/login trả về). Trước đây là hằng tạm
+// của T40 ("Danh", 3 ngày) — đã nối dữ liệu thật ngày 29/11/2026.
+String get _tenNguoiDung {
+  final n = (Session.profile?['name'] ?? '').toString().trim();
+  return n.isEmpty ? 'bạn' : n;
+}
+
+int? get _ngayDungThuConLai {
+  final sub = Session.profile?['subscription'];
+  if (sub is Map && sub['expiresAt'] != null) {
+    final exp = DateTime.tryParse(sub['expiresAt'].toString());
+    if (exp != null) {
+      final d = exp.difference(DateTime.now()).inDays;
+      return d < 0 ? 0 : d;
+    }
+  }
+  return null;
+}
 
 class Mh02TrangChuScreen extends StatelessWidget {
   const Mh02TrangChuScreen({super.key});
@@ -77,9 +91,12 @@ class Mh02TrangChuScreen extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text('Xin chào, $_tenNguoiDungTam',
-                        style:
-                            textTheme.titleLarge?.copyWith(color: kTextPrimary)),
+                    Expanded(
+                      child: Text('Xin chào, $_tenNguoiDung',
+                          overflow: TextOverflow.ellipsis,
+                          style: textTheme.titleLarge
+                              ?.copyWith(color: kTextPrimary)),
+                    ),
                     Row(
                       children: [
                         // Điểm vào MH-04 TẠM THỜI — Figma chưa vẽ nút vào,
@@ -90,10 +107,13 @@ class Mh02TrangChuScreen extends StatelessWidget {
                           onPressed: () =>
                               Navigator.pushNamed(context, '/mh04'),
                         ),
-                        const CircleAvatar(
+                        CircleAvatar(
                           backgroundColor: kPrimary,
-                          child: Text('D',
-                              style: TextStyle(
+                          child: Text(
+                              _tenNguoiDung.isEmpty
+                                  ? '?'
+                                  : _tenNguoiDung[0].toUpperCase(),
+                              style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700)),
                         ),
@@ -103,10 +123,11 @@ class Mh02TrangChuScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 // Banner gói dùng thử — bấm "Gia hạn ngay" sang MH-28.
-                _BannerDungThu(
-                  ngayConLai: _ngayDungThuConLaiTam,
-                  onGiaHan: () => Navigator.pushNamed(context, '/mh28'),
-                ),
+                if (_ngayDungThuConLai != null)
+                  _BannerDungThu(
+                    ngayConLai: _ngayDungThuConLai!,
+                    onGiaHan: () => Navigator.pushNamed(context, '/mh28'),
+                  ),
                 const SizedBox(height: 16),
                 // Lời mời chờ — chỉ hiện khi có lời mời, không có thì ẩn hẳn.
                 // Dữ liệu mẫu hiện chưa có lời mời nào cho tài khoản dev

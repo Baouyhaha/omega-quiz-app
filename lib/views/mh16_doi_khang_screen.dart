@@ -92,7 +92,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
       }
       if (!mounted) return;
       setState(() {
-        _myUid = me['id'] as String?;
+        _myUid = me['uid'] as String?;
         _myName = (me['name'] ?? '') as String;
         _myRank = (me['rankScore'] as num?)?.toInt() ?? 0;
         _chuDes = topics;
@@ -103,6 +103,14 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
       if (!mounted) return;
       setState(() {
         _loiDau = e.message;
+        _dangTaiDau = false;
+      });
+    } catch (e) {
+      // Loi khong phai tu API (mang, timeout, du lieu la): cung phai tat
+      // trang thai tai va bao loi ro rang, khong de man hinh treo/trang.
+      if (!mounted) return;
+      setState(() {
+        _loiDau = 'Không tải được màn đối kháng. Kiểm tra API đã chạy chưa rồi thử lại. ($e)';
         _dangTaiDau = false;
       });
     }
