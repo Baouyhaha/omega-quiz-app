@@ -4,16 +4,24 @@ const { repo } = require('../store');
 const { ok, ApiError, newId, nowISO } = require('../util');
 const { authMiddleware, checkLimit, requireTopicOwner, assertTopicWritable } = require('../auth');
 
-async function topicView(t) {
+async function topicView(t, uid) {
   const [members, exams, questions] = await Promise.all([
     repo.all('topicMembers'), repo.all('exams'), repo.all('questions'),
   ]);
-  return {
+  const view = {
     ...t,
     memberCount: members.filter((m) => m.topicId === t.id).length,
     examCount: exams.filter((e) => e.topicId === t.id).length,
     questionCount: questions.filter((q) => q.topicId === t.id).length,
   };
+  // myRole phai co o MOI duong tra chu de (tao moi, xem chi tiet,
+  // sua, tim kiem) — truoc day chi topics/mine gan myRole nen app
+  // tai lai chi tiet chu de la mat quyen chu so huu (isOwner sai).
+  if (uid) {
+    view.myRole = t.ownerId === uid ? 'OWNER'
+      : members.some((m) => m.topicId === t.id && m.userId === uid) ? 'MEMBER' : null;
+  }
+  return view;
 }
 
 router.get('/topics/public', async (req, res, next) => {
@@ -38,7 +46,7 @@ router.get('/topics/mine', async (req, res, next) => {
     const memberOf = new Set((await repo.all('topicMembers')).filter((m) => m.userId === uid).map((m) => m.topicId));
     const mine = (await repo.all('topics')).filter((t) => t.ownerId === uid || memberOf.has(t.id));
     const list = [];
-    for (const t of mine) list.push({ ...(await topicView(t)), myRole: t.ownerId === uid ? 'OWNER' : 'MEMBER' });
+    for (const t of mine) list.push(await topicView(t, uid));
     ok(res, list);
   } catch (e) { next(e); }
 });
@@ -54,7 +62,7 @@ router.post('/topics', async (req, res, next) => {
       createdAt: nowISO(),
     };
     await repo.put('topics', topic.id, topic);
-    ok(res, await topicView(topic), 'Đã tạo chủ đề', 201);
+    ok(res, await topicView(topic, req.user.uid), 'Đã tạo chủ đề', 201);
   } catch (e) { next(e); }
 });
 
@@ -66,7 +74,7 @@ router.get('/topics/:id', async (req, res, next) => {
     if (topic.visibility === 'PRIVATE' && topic.ownerId !== req.user.uid && !isMember) {
       throw new ApiError(403, 'FORBIDDEN', 'Chủ đề riêng tư');
     }
-    ok(res, await topicView(topic));
+    ok(res, await topicView(topic, req.user.uid));
   } catch (e) { next(e); }
 });
 
@@ -79,7 +87,7 @@ router.patch('/topics/:id', async (req, res, next) => {
     if (description !== undefined) topic.description = description;
     if (visibility !== undefined) topic.visibility = visibility === 'PRIVATE' ? 'PRIVATE' : 'PUBLIC';
     await repo.put('topics', topic.id, topic);
-    ok(res, await topicView(topic), 'Đã sửa chủ đề');
+    ok(res, await topicView(topic, req.user.uid), 'Đã sửa chủ đề');
   } catch (e) { next(e); }
 });
 
@@ -211,7 +219,7 @@ router.get('/search', async (req, res, next) => {
     const q = (req.query.q || '').toLowerCase();
     const foundTopics = (await repo.all('topics')).filter((t) => t.visibility === 'PUBLIC' && t.name.toLowerCase().includes(q));
     const topics = [];
-    for (const t of foundTopics) topics.push(await topicView(t));
+    for (const t of foundTopics) topics.push(await topicView(t, req.user.uid));
     const exams = (await repo.all('exams'))
       .filter((e) => e.title.toLowerCase().includes(q))
       .map((e) => ({ id: e.id, topicId: e.topicId, title: e.title }));
