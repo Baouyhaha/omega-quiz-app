@@ -517,9 +517,15 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                NutChinh(
-                  text: 'Vào phòng',
-                  onPressed: _dangXuLy ? () {} : _vaoPhong,
+                // NutChinh theo theme co minimumSize fromHeight (rong vo han):
+                // dat trong Row se loi "BoxConstraints forces an infinite
+                // width" lam trang man hinh — phai boc chieu rong co dinh.
+                SizedBox(
+                  width: 118,
+                  child: NutChinh(
+                    text: 'Vào phòng',
+                    onPressed: _dangXuLy ? () {} : _vaoPhong,
+                  ),
                 ),
               ],
             ),
@@ -806,17 +812,23 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
         Row(
           children: [
             if (_chiSo > 0)
-              OutlinedButton(
-                onPressed: () => setState(() => _chiSo--),
-                child: const Text('Câu trước'),
+              SizedBox(
+                width: 118,
+                child: OutlinedButton(
+                  onPressed: () => setState(() => _chiSo--),
+                  child: const Text('Câu trước'),
+                ),
               ),
             const Spacer(),
             if (laCauCuoi)
-              NutChinh(
-                text: _dangXuLy ? 'Đang nộp...' : 'Nộp bài',
-                icon: Icons.send_rounded,
-                onPressed: _dangXuLy ? () {} : _nopBai,
-              )
+              SizedBox(
+                width: 148,
+                child: NutChinh(
+                  text: _dangXuLy ? 'Đang nộp...' : 'Nộp bài',
+                  icon: Icons.send_rounded,
+                  onPressed: _dangXuLy ? () {} : _nopBai,
+                ),
+              ),
             else
               const Text('Chọn đáp án để sang câu tiếp theo',
                   style: TextStyle(color: kTextSub, fontSize: 13)),
