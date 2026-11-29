@@ -99,12 +99,15 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
         onRefresh: vm.taiDanhSachDotThi,
         child: ListView(
           physics: const AlwaysScrollableScrollPhysics(),
-          children: const [
-            SizedBox(height: 120),
-            Center(
+          padding: const EdgeInsets.all(16),
+          children: [
+            const SizedBox(height: 96),
+            const Center(
               child: Text('Chưa có đợt thi nào.',
                   style: TextStyle(color: kTextSecondary)),
             ),
+            const SizedBox(height: 16),
+            _nutTaoDot(context),
           ],
         ),
       );
@@ -116,6 +119,8 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
         padding: const EdgeInsets.all(16),
         physics: const AlwaysScrollableScrollPhysics(),
         children: [
+          _nutTaoDot(context),
+          const SizedBox(height: 8),
           _tieuDeMuc(textTheme, 'Đang mở'),
           if (vm.dangMo.isEmpty) _dongRong('Chưa có đợt thi nào đang mở.'),
           ...vm.dangMo.map((c) => _TheDotThi(
@@ -155,6 +160,31 @@ class _Mh17NoiDungState extends State<_Mh17NoiDung> {
         ],
       ),
     );
+  }
+
+  Widget _nutTaoDot(BuildContext context) {
+    return ElevatedButton.icon(
+      onPressed: () => _moFormTaoDot(context),
+      icon: const Icon(Icons.add),
+      label: const Text('Tạo đợt thi mới'),
+    );
+  }
+
+  /// Mở form tạo đợt thi; tạo thành công thì tải lại danh sách
+  /// để đợt mới hiện ngay.
+  Future<void> _moFormTaoDot(BuildContext context) async {
+    final vm = context.read<DotThiViewModel>();
+    final tao = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => _TaoDotThiScreen(vm: vm)),
+    );
+    if (tao == true) {
+      await vm.taiDanhSachDotThi();
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã mở đợt thi mới')),
+      );
+    }
   }
 
   Widget _tieuDeMuc(TextTheme textTheme, String ten) {
@@ -303,3 +333,267 @@ ShapeBorder _vienThe() => RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: BorderSide(color: kBorder),
     );
+
+/// Form mở đợt thi mới (chỉ chủ sở hữu chủ đề): chọn chủ đề
+/// của mình, nguồn câu (bộ đề có sẵn / rút ngẫu nhiên từ kho),
+/// giờ mở — giờ đóng. Tạo xong pop(true) để MH-17 tải lại.
+class _TaoDotThiScreen extends StatefulWidget {
+  const _TaoDotThiScreen({required this.vm});
+
+  final DotThiViewModel vm;
+
+  @override
+  State<_TaoDotThiScreen> createState() => _TaoDotThiScreenState();
+}
+
+class _TaoDotThiScreenState extends State<_TaoDotThiScreen> {
+  final _tenController = TextEditingController();
+  final _soCauController = TextEditingController(text: '20');
+  String? _topicId;
+  String _nguon = 'EXAM'; // EXAM | RANDOM_TOPIC
+  List<Map<String, dynamic>> _boDe = [];
+  String? _examId;
+  bool _dangTaiBoDe = false;
+  bool _dangTao = false;
+  late DateTime _moLuc;
+  late DateTime _dongLuc;
+
+  @override
+  void initState() {
+    super.initState();
+    final now = DateTime.now();
+    _moLuc = now;
+    _dongLuc = now.add(const Duration(hours: 1));
+    if (widget.vm.chuDeCuaToi.isNotEmpty) {
+      _chonChuDe(widget.vm.chuDeCuaToi.first['id'] as String);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tenController.dispose();
+    _soCauController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _chonChuDe(String topicId) async {
+    setState(() {
+      _topicId = topicId;
+      _examId = null;
+      _boDe = [];
+      _dangTaiBoDe = true;
+    });
+    // Tên đợt gợi ý theo chủ đề, người dùng sửa được.
+    final ten = widget.vm.tenChuDe[topicId] ?? '';
+    if (_tenController.text.isEmpty && ten.isNotEmpty) {
+      _tenController.text = 'Đợt thi $ten';
+    }
+    try {
+      final ds = await widget.vm.taiBoDeCuaChuDe(topicId);
+      if (!mounted) return;
+      setState(() {
+        _boDe = ds;
+        _dangTaiBoDe = false;
+        if (ds.isNotEmpty) _examId = ds.first['id'] as String;
+      });
+    } on ApiException {
+      if (!mounted) return;
+      setState(() => _dangTaiBoDe = false);
+    }
+  }
+
+  Future<void> _chonThoiGian(bool laGioMo) async {
+    final hienTai = laGioMo ? _moLuc : _dongLuc;
+    final ngay = await showDatePicker(
+      context: context,
+      initialDate: hienTai,
+      firstDate: DateTime.now().subtract(const Duration(days: 1)),
+      lastDate: DateTime.now().add(const Duration(days: 365)),
+    );
+    if (ngay == null || !mounted) return;
+    final gio = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.fromDateTime(hienTai),
+    );
+    if (gio == null || !mounted) return;
+    setState(() {
+      final chon =
+          DateTime(ngay.year, ngay.month, ngay.day, gio.hour, gio.minute);
+      if (laGioMo) {
+        _moLuc = chon;
+      } else {
+        _dongLuc = chon;
+      }
+    });
+  }
+
+  void _bao(String msg) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(msg)));
+  }
+
+  Future<void> _bamTao() async {
+    final ten = _tenController.text.trim();
+    if (_topicId == null) {
+      _bao('Bạn chưa có chủ đề nào do mình tạo để mở đợt thi');
+      return;
+    }
+    if (ten.isEmpty) {
+      _bao('Chưa nhập tên đợt thi');
+      return;
+    }
+    if (!_dongLuc.isAfter(_moLuc)) {
+      _bao('Giờ đóng phải sau giờ mở');
+      return;
+    }
+    final Map<String, dynamic> source;
+    if (_nguon == 'EXAM') {
+      if (_examId == null) {
+        _bao('Chủ đề chưa có bộ đề nào — chọn Rút ngẫu nhiên từ kho');
+        return;
+      }
+      source = {'type': 'EXAM', 'examId': _examId};
+    } else {
+      final n = int.tryParse(_soCauController.text) ?? 0;
+      if (n <= 0) {
+        _bao('Số câu rút ngẫu nhiên phải lớn hơn 0');
+        return;
+      }
+      source = {'type': 'RANDOM_TOPIC', 'questionCount': n};
+    }
+    setState(() => _dangTao = true);
+    try {
+      await widget.vm.taoDotThi(
+        topicId: _topicId!,
+        title: ten,
+        openAt: _moLuc,
+        closeAt: _dongLuc,
+        source: source,
+      );
+      if (!mounted) return;
+      Navigator.pop(context, true);
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      setState(() => _dangTao = false);
+      _bao(e.message);
+    } catch (_) {
+      if (!mounted) return;
+      setState(() => _dangTao = false);
+      _bao('Không mở được đợt thi. Kiểm tra API local đã chạy chưa.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final chuDe = widget.vm.chuDeCuaToi;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Tạo đợt thi')),
+      body: ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          if (chuDe.isEmpty)
+            const Text(
+              'Bạn chưa có chủ đề nào do mình tạo. '
+              'Chỉ chủ sở hữu chủ đề mới mở được đợt thi.',
+              style: TextStyle(color: kTextSecondary),
+            )
+          else ...[
+            const Text('Chủ đề',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<String>(
+              value: _topicId,
+              items: [
+                for (final t in chuDe)
+                  DropdownMenuItem(
+                    value: t['id'] as String,
+                    child: Text(t['name'] as String? ?? ''),
+                  ),
+              ],
+              onChanged: (v) {
+                if (v != null) _chonChuDe(v);
+              },
+            ),
+            const SizedBox(height: 16),
+            const Text('Tên đợt thi',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            TextField(
+              controller: _tenController,
+              decoration:
+                  const InputDecoration(hintText: 'Ví dụ: Đợt thi giữa kỳ'),
+            ),
+            const SizedBox(height: 16),
+            const Text('Nguồn câu hỏi',
+                style: TextStyle(fontWeight: FontWeight.w700)),
+            const SizedBox(height: 6),
+            SegmentedButton<String>(
+              segments: const [
+                ButtonSegment(value: 'EXAM', label: Text('Bộ đề có sẵn')),
+                ButtonSegment(
+                    value: 'RANDOM_TOPIC', label: Text('Rút ngẫu nhiên')),
+              ],
+              selected: {_nguon},
+              onSelectionChanged: (s) => setState(() => _nguon = s.first),
+            ),
+            const SizedBox(height: 12),
+            if (_nguon == 'EXAM') ...[
+              if (_dangTaiBoDe)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Đang tải bộ đề...',
+                      style: TextStyle(color: kTextSecondary)),
+                )
+              else if (_boDe.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 8),
+                  child: Text('Chủ đề này chưa có bộ đề nào.',
+                      style: TextStyle(color: kTextSecondary)),
+                )
+              else
+                DropdownButtonFormField<String>(
+                  value: _examId,
+                  items: [
+                    for (final e in _boDe)
+                      DropdownMenuItem(
+                        value: e['id'] as String,
+                        child: Text(
+                            '${e['title'] ?? ''} · ${e['questionCount'] ?? 0} câu'),
+                      ),
+                  ],
+                  onChanged: (v) => setState(() => _examId = v),
+                ),
+            ] else ...[
+              TextField(
+                controller: _soCauController,
+                keyboardType: TextInputType.number,
+                decoration: const InputDecoration(
+                    labelText: 'Số câu rút ngẫu nhiên'),
+              ),
+            ],
+            const SizedBox(height: 8),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Giờ mở'),
+              subtitle: Text(dinhDangNgayGio(_moLuc.toIso8601String())),
+              trailing: const Icon(Icons.schedule),
+              onTap: () => _chonThoiGian(true),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Giờ đóng'),
+              subtitle: Text(dinhDangNgayGio(_dongLuc.toIso8601String())),
+              trailing: const Icon(Icons.schedule),
+              onTap: () => _chonThoiGian(false),
+            ),
+            const SizedBox(height: 20),
+            ElevatedButton(
+              onPressed: _dangTao ? null : _bamTao,
+              child: Text(_dangTao ? 'Đang mở đợt...' : 'Mở đợt thi'),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}

@@ -64,6 +64,10 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
   Timer? _timer;
   StreamSubscription<int>? _syncSub;
   bool _dangPoll = false;
+  // Số lần poll thấy trận đã FINISHED mà chưa có results (API
+  // lệch bản): chờ thêm vài nhịp rồi mới sang màn kết quả, nơi
+  // có guard báo rõ thay vì dựng kết quả giả.
+  int _pollThieuKetQua = 0;
 
   // Phien thi
   List<Map<String, dynamic>> _cauHoi = [];
@@ -251,11 +255,19 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
         if (qs != null) _vaoTran(qs);
       } else if ((_gd == _GiaiDoan.choKetQua || _gd == _GiaiDoan.thi) &&
           status == 'FINISHED') {
-        _timer?.cancel();
-        setState(() {
-          _phong = data;
-          _gd = _GiaiDoan.ketQua;
-        });
+        if (data['results'] == null && _pollThieuKetQua < 5) {
+          // Trận đã chốt nhưng dữ liệu kết quả chưa về (API
+          // đang chạy bản cũ): chờ nhịp poll sau, không dựng
+          // kết quả "Hòa 0/5" giả.
+          _pollThieuKetQua++;
+          setState(() => _phong = data);
+        } else {
+          _timer?.cancel();
+          setState(() {
+            _phong = data;
+            _gd = _GiaiDoan.ketQua;
+          });
+        }
       } else {
         setState(() => _phong = data);
       }
@@ -359,7 +371,7 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
       _timer?.cancel();
       setState(() {
         _phong = data;
-        _gd = data['status'] == 'FINISHED'
+        _gd = data['status'] == 'FINISHED' && data['results'] != null
             ? _GiaiDoan.ketQua
             : _GiaiDoan.choKetQua;
       });
@@ -401,6 +413,16 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
       final data = await ApiClient().post('battles/${_phong!['id']}/forfeit', {})
           as Map<String, dynamic>;
       if (!mounted) return;
+      if (data['results'] == null) {
+        // Chưa có dữ liệu kết quả kèm theo: sang pha chờ và
+        // poll tiếp thay vì hiện kết quả giả.
+        setState(() {
+          _phong = data;
+          _gd = _GiaiDoan.choKetQua;
+        });
+        _batPoll(const Duration(seconds: 2));
+        return;
+      }
       _timer?.cancel();
       setState(() {
         _phong = data;
@@ -990,10 +1012,75 @@ class _Mh16DoiKhangScreenState extends State<Mh16DoiKhangScreen> {
     );
   }
 
+  /// Tải lại phòng khi màn kết quả chưa có dữ liệu results:
+  /// có results thì màn tự vẽ lại kết quả thật, chưa có thì
+  /// báo rõ để người dùng biết API đang lệch bản.
+  Future<void> _taiLaiKetQua() async {
+    if (_phong == null) return;
+    try {
+      final data = await ApiClient().get('battles/${_phong!['id']}')
+          as Map<String, dynamic>;
+      if (!mounted) return;
+      setState(() => _phong = data);
+      if (data['results'] == null) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+              content: Text(
+                  'Vẫn chưa có dữ liệu kết quả — API có thể đang chạy bản cũ')),
+        );
+      }
+    } catch (e) {
+      _baoLoi(e);
+    }
+  }
+
   Widget _thanKetQua() {
     final phong = _phong!;
     final results = phong['results'] as Map<String, dynamic>?;
-    final winner = results?['winner'] as String?;
+    if (results == null) {
+      // Chưa có dữ liệu kết quả thật (API lệch bản hoặc chưa
+      // tải về): báo rõ + nút tải lại — tuyệt đối không dựng
+      // kết quả "Hòa 0/5 câu" giả như trước.
+      return ListView(
+        padding: const EdgeInsets.all(16),
+        children: [
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                children: [
+                  const Icon(Icons.cloud_off_rounded,
+                      size: 52, color: kTextSub),
+                  const SizedBox(height: 10),
+                  const Text('Chưa tải được kết quả trận đấu',
+                      style: TextStyle(
+                          fontSize: 20, fontWeight: FontWeight.w900)),
+                  const SizedBox(height: 6),
+                  const Text(
+                    'Trận đấu đã kết thúc nhưng dữ liệu kết quả chưa về. '
+                    'Kiểm tra API đã chạy bản mới nhất chưa rồi bấm tải lại.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(color: kTextSub),
+                  ),
+                  const SizedBox(height: 14),
+                  ElevatedButton.icon(
+                    onPressed: _taiLaiKetQua,
+                    icon: const Icon(Icons.refresh_rounded),
+                    label: const Text('Tải lại kết quả'),
+                  ),
+                  const SizedBox(height: 8),
+                  TextButton(
+                    onPressed: _veSanh,
+                    child: const Text('Về sảnh thi đấu'),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+    final winner = results['winner'] as String?;
     final deltas = (results?['deltas'] as Map<String, dynamic>?) ?? const {};
     final subs = (results?['submissions'] as Map<String, dynamic>?) ?? const {};
     final deltaToi = (deltas[_myUid] as num?)?.toInt() ?? 0;
