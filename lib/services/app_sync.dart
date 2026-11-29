@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+
 // AppSync — kênh đồng bộ dữ liệu giữa các tab của khung điều
 // hướng. Khung phát sự kiện mỗi khi người dùng chuyển tab; màn
 // hình/ViewModel của từng tab tự nghe và tải lại dữ liệu của
@@ -19,4 +21,9 @@ class AppSync {
   Stream<int> get onTabSelected => _controller.stream;
 
   void tabSelected(int index) => _controller.add(index);
+
+  /// Số lời mời kết bạn đang chờ — FriendService cập nhật mỗi
+  /// lần tải danh sách bạn bè; khung điều hướng và MH-03 nghe
+  /// để hiện chấm đỏ thông báo trên tab Hồ sơ và mục Bạn bè.
+  final ValueNotifier<int> friendRequestCount = ValueNotifier<int>(0);
 }

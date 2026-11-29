@@ -597,7 +597,11 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
               : ListView(
                   padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
                   children: [
-                        TextField(
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: TextField(
                           controller: _emailController,
                           keyboardType: TextInputType.emailAddress,
                           enabled: !_sending,
@@ -630,6 +634,18 @@ class _Mh15BanBeScreenState extends State<Mh15BanBeScreen> {
                             ),
                           ),
                           onSubmitted: (_) => _sendRequest(),
+                              ),
+                            ),
+                            const SizedBox(width: 8),
+                            SizedBox(
+                              width: 92,
+                              height: 52,
+                              child: ElevatedButton(
+                                onPressed: _sending ? null : _sendRequest,
+                                child: const Text('Tìm'),
+                              ),
+                            ),
+                          ],
                         ),
                         if (_searchMessage != null) ...[
                           const SizedBox(height: 8),

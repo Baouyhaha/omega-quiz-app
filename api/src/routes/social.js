@@ -17,7 +17,7 @@ router.get('/friends', async (req, res, next) => {
     for (const f of await repo.all('friendships')) {
       if (f.status === 'ACCEPTED' && (f.userA === uid || f.userB === uid)) {
         const other = await repo.get('users', f.userA === uid ? f.userB : f.userA);
-        if (other) friends.push({ uid: other.uid, name: other.name, email: other.email, rankScore: other.rankScore });
+        if (other) friends.push({ uid: other.uid, name: other.name, email: other.email, rankScore: other.rankScore, isOnline: !!other.lastActiveAt && (Date.now() - other.lastActiveAt) < 5 * 60000 });
       }
       if (f.status === 'PENDING' && f.userB === uid) {
         const from = await repo.get('users', f.userA);

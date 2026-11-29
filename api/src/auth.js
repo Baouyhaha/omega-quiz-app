@@ -40,6 +40,13 @@ async function authMiddleware(req, res, next) {
     if (!user) throw new ApiError(401, 'UNAUTHORIZED', 'Tài khoản chưa được tạo, hãy gọi auth/login trước');
     if (user.locked) throw new ApiError(403, 'ACCOUNT_LOCKED', 'Tài khoản đã bị khóa');
     req.user = user;
+    // Dấu vết hoạt động cho trạng thái online của bạn bè: ghi
+    // tối đa 1 lần/phút mỗi người để không tốn hạn mức ghi.
+    const now = Date.now();
+    if (!user.lastActiveAt || now - user.lastActiveAt > 60000) {
+      user.lastActiveAt = now;
+      repo.put('users', user.uid || uid, user).catch(() => {});
+    }
     next();
   } catch (e) {
     next(e);

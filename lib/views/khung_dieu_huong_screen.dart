@@ -79,10 +79,28 @@ class _KhungDieuHuongScreenState extends State<KhungDieuHuongScreen> {
               selectedIcon: Icon(Icons.bar_chart_outlined),
               label: 'Xếp hạng'),
           NavigationDestination(
-              icon: Icon(Icons.person_outline),
-              selectedIcon: Icon(Icons.person_outline),
+              icon: _IconHoSo(),
+              selectedIcon: _IconHoSo(),
               label: 'Hồ sơ'),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Icon tab Hồ sơ kèm chấm đỏ số lời mời kết bạn đang chờ —
+/// hiện ngay cả khi đang ở tab khác để người dùng biết có
+/// lời mời mới tới.
+class _IconHoSo extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    return ValueListenableBuilder<int>(
+      valueListenable: AppSync.instance.friendRequestCount,
+      builder: (context, n, _) => Badge(
+        isLabelVisible: n > 0,
+        label: Text('$n'),
+        child: const Icon(Icons.person_outline),
       ),
     );
   }

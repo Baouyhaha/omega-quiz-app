@@ -8,6 +8,7 @@ import '../routes.dart';
 import '../services/api_client.dart';
 import '../services/auth_service.dart';
 import '../services/app_sync.dart';
+import '../services/friend_service.dart';
 import '../services/session.dart';
 import '../utils/rank_helper.dart';
 import 'mh12_lich_su_screen.dart';
@@ -85,6 +86,13 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
             as Map<String, dynamic>;
       } catch (_) {
         goi = null;
+      }
+      // Tải kèm danh sách bạn bè để chấm đỏ lời mời kết bạn
+      // luôn đúng (FriendService tự cập nhật bộ đếm dùng chung).
+      try {
+        await FriendService().getFriends();
+      } catch (_) {
+        // Lỗi phần bạn bè không chặn màn hồ sơ.
       }
       if (!mounted) return;
       setState(() {
@@ -353,7 +361,19 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
               title: const Text('Bạn bè',
                   style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: const Text('Lời mời kết bạn · Danh sách bạn bè'),
-              trailing: const Icon(Icons.chevron_right_rounded),
+              trailing: ValueListenableBuilder<int>(
+                valueListenable: AppSync.instance.friendRequestCount,
+                builder: (context, n, _) => Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (n > 0) ...[
+                      Badge(label: Text('$n')),
+                      const SizedBox(width: 4),
+                    ],
+                    const Icon(Icons.chevron_right_rounded),
+                  ],
+                ),
+              ),
               onTap: () => Navigator.push(
                 context,
                 MaterialPageRoute(

@@ -1,5 +1,6 @@
 import '../models/friend.dart';
 import 'api_client.dart';
+import 'app_sync.dart';
 
 // FriendService — bạn bè (MH-15), gọi qua ApiClient dùng chung
 // (token theo phiên đăng nhập, có timeout và tự làm mới token).
@@ -12,6 +13,10 @@ class FriendService {
   Future<({List<Friend> friends, List<FriendRequest> pending})>
       getFriends() async {
     final data = await _api.get('friends');
+    // Cập nhật chấm đỏ báo lời mời kết bạn mới (tab Hồ sơ +
+    // mục Bạn bè ở MH-03 tự hiện theo số này).
+    final pendingRaw = data['pendingRequests'] as List? ?? const [];
+    AppSync.instance.friendRequestCount.value = pendingRaw.length;
     return (
       friends: (data['friends'] as List)
           .map((e) => Friend.fromJson(e as Map<String, dynamic>))
