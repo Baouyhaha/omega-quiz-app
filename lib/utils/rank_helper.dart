@@ -3,6 +3,16 @@
 // tính "còn X điểm lên rank sau", lấy màu con vật và phát hiện lên rank.
 import 'package:flutter/material.dart';
 
+/// Thứ tự các rank từ thấp đến cao — dùng để biết một lần đổi
+/// rank là LÊN hay XUỐNG hạng, không chỉ là "khác lần trước".
+const List<String> thuTuRank = [
+  'Chuột', 'Mèo', 'Chó', 'Heo', 'Ngựa',
+  'Gấu', 'Hổ', 'Sư Tử', 'Voi', 'Cá Voi Xanh',
+];
+
+/// Bậc của rank (0 = thấp nhất). Rank lạ trả về -1.
+int bacRank(String animal) => thuTuRank.indexOf(animal);
+
 String animalRank(int score) {
   if (score < 900) return 'Chuột';
   if (score < 1000) return 'Mèo';

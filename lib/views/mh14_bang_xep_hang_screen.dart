@@ -48,6 +48,7 @@ class _Mh14NoiDungState extends State<_Mh14NoiDung> {
   // Rank đã hiện dialog chúc mừng — chặn hiện 2 dialog khi màn hình
   // build lại 2 lần trước khi dialog kịp mở.
   String? _rankDaHienDialog;
+  String? _rankDaHienDialogXuong;
 
   @override
   Widget build(BuildContext context) {
@@ -62,6 +63,16 @@ class _Mh14NoiDungState extends State<_Mh14NoiDung> {
             SoundService.instance.playRankUp();
             _hienDialogLenRank(context, rankMoi);
             vm.xacNhanDaXemLenRank();
+          });
+        }
+        // Xuống rank thì báo xuống hạng — không chúc mừng,
+        // không phát tiếng lên rank.
+        final rankXuong = vm.xuongRankMoi;
+        if (rankXuong != null && rankXuong != _rankDaHienDialogXuong) {
+          _rankDaHienDialogXuong = rankXuong;
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            _hienDialogXuongRank(context, rankXuong);
+            vm.xacNhanDaXemXuongRank();
           });
         }
         return Scaffold(
@@ -106,6 +117,24 @@ class _Mh14NoiDungState extends State<_Mh14NoiDung> {
 
   /// Dialog chúc mừng lên rank: hoạt ảnh scale + fade (không cần package).
   /// Âm thanh rank_up gắn sau khi T13 xong.
+  /// Dialog báo xuống rank — giọng động viên, không chúc mừng.
+  void _hienDialogXuongRank(BuildContext context, String rankMoi) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Xuống hạng'),
+        content: Text(
+            'Bạn đã xuống rank $rankMoi. Làm thêm vài bài và thắng đối kháng để lấy lại hạng nhé!'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Đã hiểu'),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _hienDialogLenRank(BuildContext context, String rankMoi) {
     showDialog(
       context: context,

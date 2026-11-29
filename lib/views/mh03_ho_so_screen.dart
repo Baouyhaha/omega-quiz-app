@@ -53,6 +53,7 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
   Map<String, dynamic>? _goi;
 
   StreamSubscription<int>? _syncSub;
+  StreamSubscription<void>? _dataSub;
 
   @override
   void initState() {
@@ -63,11 +64,17 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
     _syncSub = AppSync.instance.onTabSelected.listen((i) {
       if (i == 4 && mounted) _taiDuLieu();
     });
+    // Dữ liệu dùng chung đổi (vd vừa đăng ký gói ở MH-28 ngay
+    // trên màn này) thì tải lại tại chỗ.
+    _dataSub = AppSync.instance.onDataChanged.listen((_) {
+      if (mounted) _taiDuLieu();
+    });
   }
 
   @override
   void dispose() {
     _syncSub?.cancel();
+    _dataSub?.cancel();
     super.dispose();
   }
 

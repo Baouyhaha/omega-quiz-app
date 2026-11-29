@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/app_theme.dart';
 import '../core/uy_theme.dart';
 import '../services/api_client.dart';
+import '../services/app_sync.dart';
 import '../services/session.dart';
 
 // ============================================================
@@ -181,6 +182,8 @@ class _Mh28DanhSachGoiScreenState extends State<Mh28DanhSachGoiScreen> {
             content: Text(
                 'Đã kích hoạt ${subMoi['planName']} (thanh toán mô phỏng)')),
       );
+      // Báo cho trang chủ + hồ sơ tự tải lại gói mới.
+      AppSync.instance.notifyDataChanged();
       await _tai(imLang: true);
     } on ApiException catch (e) {
       if (!mounted) return;

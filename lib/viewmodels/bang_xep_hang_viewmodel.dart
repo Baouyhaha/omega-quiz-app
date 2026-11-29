@@ -7,6 +7,7 @@ import 'package:flutter/foundation.dart';
 
 import '../services/api_client.dart';
 import '../services/app_sync.dart';
+import '../utils/rank_helper.dart';
 
 /// 2 phạm vi BXH làm được trong task này. Lọc tuần/tháng/chủ đề chờ API,
 /// chưa có trong enum này.
@@ -46,6 +47,10 @@ class BangXepHangViewModel extends ChangeNotifier {
   /// Tên rank mới khi vừa lên rank (khác null = màn hình hiện dialog
   /// chúc mừng). Màn hình gọi [xacNhanDaXemLenRank] sau khi hiện xong.
   String? lenRankMoi;
+
+  /// Tên rank mới khi vừa XUỐNG rank (khác null = màn hình hiện
+  /// dialog báo xuống hạng — không chúc mừng).
+  String? xuongRankMoi;
 
   /// Danh sách theo phạm vi đang chọn, đã xếp sẵn theo rankScore giảm dần
   /// (server trả về đã xếp sẵn, app không xếp lại).
@@ -105,6 +110,10 @@ class BangXepHangViewModel extends ChangeNotifier {
     lenRankMoi = null;
   }
 
+  void xacNhanDaXemXuongRank() {
+    xuongRankMoi = null;
+  }
+
   void _kiemTraLenRank() {
     final rankHienTai = rankCuaToi;
     if (rankHienTai == null) return;
@@ -113,8 +122,14 @@ class BangXepHangViewModel extends ChangeNotifier {
       _rankLanTruoc = rankHienTai;
       return;
     }
-    if (rankHienTai != _rankLanTruoc) {
+    // So BẬC rank để phân biệt lên/xuống — trước đây cứ khác
+    // rank cũ là báo "lên rank" nên xuống hạng cũng chúc mừng.
+    final bacCu = bacRank(_rankLanTruoc!);
+    final bacMoi = bacRank(rankHienTai);
+    if (bacMoi > bacCu) {
       lenRankMoi = rankHienTai;
+    } else if (bacMoi < bacCu) {
+      xuongRankMoi = rankHienTai;
     }
     _rankLanTruoc = rankHienTai;
   }

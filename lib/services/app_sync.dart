@@ -22,6 +22,15 @@ class AppSync {
 
   void tabSelected(int index) => _controller.add(index);
 
+  final _dataController = StreamController<void>.broadcast();
+
+  /// Sự kiện "dữ liệu dùng chung vừa thay đổi" — ví dụ đăng ký
+  /// gói thuê thành công ở MH-28: trang chủ và hồ sơ nghe để tự
+  /// tải lại, tránh mỗi màn một kiểu dữ liệu cũ.
+  Stream<void> get onDataChanged => _dataController.stream;
+
+  void notifyDataChanged() => _dataController.add(null);
+
   /// Số lời mời kết bạn đang chờ — FriendService cập nhật mỗi
   /// lần tải danh sách bạn bè; khung điều hướng và MH-03 nghe
   /// để hiện chấm đỏ thông báo trên tab Hồ sơ và mục Bạn bè.

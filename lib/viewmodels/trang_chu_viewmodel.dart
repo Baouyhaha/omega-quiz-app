@@ -2,22 +2,40 @@
 // Gọi API khi mở trang chủ: topics/mine, topics/public và
 // invitations/mine (tải độc lập để tự đồng bộ lời mời).
 // Bộ đề mới: lấy bộ đề của từng chủ đề công khai rồi gộp lại, lấy tối đa 5.
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../models/exam.dart';
 import '../models/topic.dart';
 import '../services/api_client.dart';
+import '../services/app_sync.dart';
 
 class TrangChuViewModel extends ChangeNotifier {
-  TrangChuViewModel({ApiClient? api}) : _api = api ?? ApiClient();
+  TrangChuViewModel({ApiClient? api}) : _api = api ?? ApiClient() {
+    // Dữ liệu dùng chung đổi (vd vừa đăng ký gói ở MH-28) thì
+    // trang chủ tự tải lại — không cần chuyển tab hay mở lại app.
+    _syncSub = AppSync.instance.onDataChanged.listen((_) => taiTrangChu());
+  }
 
   final ApiClient _api;
+  StreamSubscription<void>? _syncSub;
+
+  @override
+  void dispose() {
+    _syncSub?.cancel();
+    super.dispose();
+  }
 
   bool dangTai = true;
   String? loi;
   List<Topic> chuDeCuaToi = [];
   List<Topic> chuDeCongKhai = [];
   List<Map<String, dynamic>> loiMoiCho = [];
+
+  /// Gói thuê hiện tại từ GET /me/subscription — banner trang
+  /// chủ đọc từ đây để gói vừa mua hiện đúng ngay.
+  Map<String, dynamic>? goiHienTai;
 
   Future<void> taiTrangChu() async {
     dangTai = true;
@@ -45,6 +63,7 @@ class TrangChuViewModel extends ChangeNotifier {
     // trang chủ, và ngược lại (trước đây gộp chung một Future.wait
     // nên một API lỗi là mất cả thẻ lời mời).
     await taiLoiMoi();
+    await taiGoi();
     dangTai = false;
     notifyListeners();
   }
@@ -66,6 +85,18 @@ class TrangChuViewModel extends ChangeNotifier {
   Future<void> chapNhanLoiMoi(String invitationId) async {
     await _api.post('invitations/$invitationId/accept');
     await taiTrangChu();
+  }
+
+  /// Tải riêng gói thuê hiện tại — độc lập như lời mời, lỗi
+  /// phần này không làm sập trang chủ.
+  Future<void> taiGoi() async {
+    try {
+      final data = await _api.get('me/subscription');
+      goiHienTai = data as Map<String, dynamic>;
+      notifyListeners();
+    } catch (_) {
+      // Giữ dữ liệu cũ nếu tải lại thất bại.
+    }
   }
 
   /// Từ chối lời mời: gọi POST invitations/{id}/decline rồi tải

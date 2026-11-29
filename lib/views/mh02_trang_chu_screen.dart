@@ -117,12 +117,11 @@ class Mh02TrangChuScreen extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 16),
-                // Banner gói dùng thử — bấm "Gia hạn ngay" sang MH-28.
-                if (_ngayDungThuConLai != null)
-                  _BannerDungThu(
-                    ngayConLai: _ngayDungThuConLai!,
-                    onGiaHan: () => Navigator.pushNamed(context, '/mh28'),
-                  ),
+                // Banner gói thuê — bấm "Gia hạn ngay" sang MH-28.
+                // Đọc gói thật từ ViewModel (API) để gói vừa mua ở
+                // MH-28 hiện đúng ngay, không kẹt ở gói dùng thử.
+                if (_bannerGoi(context, viewModel) case final banner?)
+                  banner,
                 const SizedBox(height: 16),
                 // Lời mời chờ — chỉ hiện khi có lời mời, không có thì
                 // ẩn hẳn. Tự đồng bộ: tải khi mở app, khi quay lại tab
@@ -184,6 +183,39 @@ class Mh02TrangChuScreen extends StatelessWidget {
   /// pushNamed('/mh06') nhưng route này không đăng ký được vì MH-06
   /// nhận Topic qua constructor — bấm vào là văng lỗi không thấy route.
   /// Đã sửa 29/11 theo đợt rà soát điều hướng toàn app.)
+  /// Banner gói thuê: ưu tiên dữ liệu API (ViewModel.goiHienTai);
+  /// chưa tải kịp thì tạm dùng hồ sơ phiên như trước. Gói trả
+  /// phí hiện tên gói + số ngày còn lại thay vì chữ "dùng thử".
+  Widget? _bannerGoi(BuildContext context, TrangChuViewModel vm) {
+    String? tieuDe;
+    var nhan = 'Gia hạn ngay';
+    final sub = vm.goiHienTai;
+    if (sub != null && sub['planId'] != null && sub['planId'] != 'free') {
+      final days = (sub['daysLeft'] as num?)?.toInt();
+      if (days != null) {
+        if (sub['planId'] == 'trial') {
+          tieuDe = 'Gói dùng thử còn $days ngày';
+        } else {
+          tieuDe = '${sub['planName']} còn $days ngày';
+          nhan = 'Gia hạn/Đổi gói';
+        }
+      }
+    }
+    if (tieuDe == null && _ngayDungThuConLai != null) {
+      tieuDe = 'Gói dùng thử còn $_ngayDungThuConLai ngày';
+      nhan = 'Gia hạn ngay';
+    }
+    if (tieuDe == null) return null;
+    return _BannerDungThu(
+      tieuDe: tieuDe,
+      nhanHanhDong: nhan,
+      onGiaHan: () async {
+        await Navigator.pushNamed(context, '/mh28');
+        vm.taiTrangChu();
+      },
+    );
+  }
+
   void _moChiTietChuDe(BuildContext context, Topic topic) {
     Navigator.push(
       context,
@@ -294,9 +326,14 @@ class _TheLoiMoiState extends State<_TheLoiMoi> {
 /// Banner gói dùng thử — nền kWarningTint #FFF3E0 (vàng cam nhạt).
 /// Chữ "Gia hạn ngay" màu cam kWarning theo Figma.
 class _BannerDungThu extends StatelessWidget {
-  const _BannerDungThu({required this.ngayConLai, required this.onGiaHan});
+  const _BannerDungThu({
+    required this.tieuDe,
+    required this.nhanHanhDong,
+    required this.onGiaHan,
+  });
 
-  final int ngayConLai;
+  final String tieuDe;
+  final String nhanHanhDong;
   final VoidCallback onGiaHan;
 
   @override
@@ -310,7 +347,7 @@ class _BannerDungThu extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Gói dùng thử còn $ngayConLai ngày',
+          Text(tieuDe,
               style: Theme.of(context)
                   .textTheme
                   .titleMedium
@@ -318,7 +355,7 @@ class _BannerDungThu extends StatelessWidget {
           const SizedBox(height: 4),
           GestureDetector(
             onTap: onGiaHan,
-            child: const Text('Gia hạn ngay ›',
+            child: Text('$nhanHanhDong ›',
                 style:
                     TextStyle(color: kWarning, fontWeight: FontWeight.w700)),
           ),
