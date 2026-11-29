@@ -22,7 +22,7 @@ const { firestore, firebaseEnabled } = require('./firebase');
 const COLLECTIONS = [
   'users', 'plans', 'subscriptions', 'topics', 'topicMembers', 'invitations',
   'questions', 'exams', 'examQuestions', 'attempts', 'friendships',
-  'battleRooms', 'contests', 'contestEntries', 'reviews', 'favorites', 'comments',
+  'battleRooms', 'contests', 'contestEntries', 'reviews', 'favorites', 'topicFavorites', 'comments',
 ];
 
 // Map trong bo nho: chua du lieu mau + la noi luu tru o che do khong khoa

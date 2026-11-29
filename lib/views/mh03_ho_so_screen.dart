@@ -156,6 +156,50 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
     return 'Chưa có gói';
   }
 
+  /// Sửa tên hiển thị (mục 22 barem: cập nhật thông tin cá nhân).
+  /// API đã có PATCH /me — trước đây app chưa có nút nào gọi tới.
+  Future<void> _suaTen() async {
+    final me = _me;
+    if (me == null) return;
+    final ctrl = TextEditingController(text: me['name'] as String? ?? '');
+    final tenMoi = await showDialog<String>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Sửa tên hiển thị'),
+        content: TextField(
+          controller: ctrl,
+          autofocus: true,
+          decoration: const InputDecoration(labelText: 'Tên hiển thị'),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Hủy'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, ctrl.text.trim()),
+            child: const Text('Lưu'),
+          ),
+        ],
+      ),
+    );
+    if (tenMoi == null || tenMoi.isEmpty || !mounted) return;
+    try {
+      final updated = await ApiClient().patch('me', {'name': tenMoi});
+      if (!mounted) return;
+      final profile = Map<String, dynamic>.from(updated as Map);
+      await Session.capNhatHoSo(profile);
+      setState(() => _me = profile);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Đã cập nhật tên hiển thị')),
+      );
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_dangTai) {
@@ -222,11 +266,21 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
             ),
           ),
           const SizedBox(height: 12),
-          Center(
-            child: Text(
-              ten,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-            ),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                ten,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              IconButton(
+                icon: const Icon(Icons.edit_outlined, size: 20),
+                color: kPrimary,
+                tooltip: 'Sửa tên hiển thị',
+                onPressed: _suaTen,
+              ),
+            ],
           ),
           const SizedBox(height: 2),
           Center(
@@ -398,7 +452,7 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
             child: ListTile(
               leading:
                   const Icon(Icons.favorite_rounded, color: kPrimary),
-              title: const Text('Bộ đề yêu thích',
+              title: const Text('Yêu thích',
                   style: TextStyle(fontWeight: FontWeight.w800)),
               subtitle: const Text('Các bộ đề đã bấm trái tim'),
               trailing: const Icon(Icons.chevron_right_rounded),

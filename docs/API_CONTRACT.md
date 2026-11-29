@@ -79,7 +79,7 @@ Khi lỗi: `"success": false`, `"data": null`, `message` là thông điệp ngư
 | POST | `attempts/{id}/helpers` | Dùng quyền trợ giúp: `{ "type": "FIFTY_FIFTY" \| "LIGHT_HINT" \| "VIEW_EXPLANATION" \| "CHANGE_QUESTION" \| "EXTRA_TIME" \| "SAFE_SHIELD", "questionId": "..." }` |
 | POST | `attempts/{id}/violations` | Báo một lần thoát app giữa chừng → trả số lần vi phạm; đủ 5 lần máy chủ tự nộp bài |
 | POST | `attempts/{id}/submit` | Nộp bài: `{ "answers": [{ "questionId": "...", "selectedOption": 0, "timeSpentSeconds": 12 }], "durationSeconds": 742 }` → máy chủ chấm (điểm gốc + thưởng tốc độ), trả kết quả. `timeSpentSeconds` là tùy chọn: thời gian làm từng câu, dùng để tính thưởng tốc độ theo từng câu đúng công thức Đợt 2; không gửi thì tính theo tỷ lệ tổng thời gian |
-| GET | `attempts/mine` | Lịch sử làm bài của tôi (mỗi lượt có `durationSeconds` — thời gian làm bài, `score`, `percent`, `submittedAt`) |
+| GET | `attempts/mine` | Lịch sử làm bài của tôi (mỗi lượt có `durationSeconds` — thời gian làm bài, `score`, `percent`, `submittedAt`, `topicId` + `topicName` để lọc theo chủ đề) |
 | GET | `attempts/{id}/review` | Xem lại bài: đáp án đúng + giải thích (chỉ khi cài đặt bộ đề cho phép) |
 | GET | `reviews/wrong` | Danh sách câu tôi từng làm sai (ôn tập) — trả kèm đáp án đúng + giải thích |
 | DELETE | `reviews/wrong/{questionId}` | Gỡ 1 câu khỏi danh sách câu sai của tôi (ôn tập trả lời đúng tại MH-13 hoặc bấm "Đã nhớ") — gỡ vĩnh viễn; gọi lại khi câu đã gỡ vẫn trả 200 với `removed: false` |
@@ -112,10 +112,13 @@ Trạng thái phòng đối kháng (WAITING / IN_PROGRESS / FINISHED) và tiến
 ### 2.7 Xếp hạng, yêu thích, thống kê chủ đề (UC22–UC24)
 | Method | Endpoint | Mô tả |
 |---|---|---|
-| GET | `leaderboard` | Bảng xếp hạng toàn hệ thống theo rankScore |
+| GET | `leaderboard` | Bảng xếp hạng toàn hệ thống theo rankScore; thêm `?period=week\|month` và/hoặc `?topicId=` để lọc theo tuần/tháng/chủ đề (điểm kỳ = tổng `score` các lượt làm trong kỳ) |
 | POST | `exams/{id}/favorite` | Đánh dấu yêu thích bộ đề |
 | DELETE | `exams/{id}/favorite` | Bỏ yêu thích |
 | GET | `favorites` | Danh sách bộ đề tôi yêu thích |
+| POST | `topics/{id}/favorite` | Yêu thích chủ đề |
+| DELETE | `topics/{id}/favorite` | Bỏ yêu thích chủ đề |
+| GET | `favorite-topics` | Danh sách chủ đề tôi yêu thích |
 | GET | `topics/{id}/stats` | Thống kê chủ đề cho chủ sở hữu: lượt làm, điểm trung bình, tỉ lệ đúng theo câu |
 
 ### 2.8 Gói thuê (UC02)

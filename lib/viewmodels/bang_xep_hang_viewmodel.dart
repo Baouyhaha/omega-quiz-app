@@ -9,8 +9,9 @@ import '../services/api_client.dart';
 import '../services/app_sync.dart';
 import '../utils/rank_helper.dart';
 
-/// 2 phạm vi BXH làm được trong task này. Lọc tuần/tháng/chủ đề chờ API,
-/// chưa có trong enum này.
+/// Phạm vi BXH theo quan hệ (toàn hệ thống / bạn bè) — lọc tại app.
+/// Lọc theo kỳ (tuần/tháng) và theo chủ đề do API xử lý qua
+/// leaderboard?period=&topicId= (mục 30 barem).
 enum PhamViBxh { toanHeThong, banBe }
 
 class BangXepHangViewModel extends ChangeNotifier {
@@ -33,6 +34,16 @@ class BangXepHangViewModel extends ChangeNotifier {
   List<Map<String, dynamic>> _tatCa = [];
   Set<String> _uidBanBe = {};
   PhamViBxh phamVi = PhamViBxh.toanHeThong;
+
+  /// Kỳ lọc: 'all' (mọi lúc) | 'week' (tuần này) | 'month' (tháng này).
+  String ky = 'all';
+
+  /// Chủ đề đang lọc (null = tất cả chủ đề).
+  String? locTopicId;
+
+  /// Danh sách chủ đề cho bộ lọc: [{'id': ..., 'name': ...}] gồm
+  /// chủ đề của tôi và các chủ đề công khai.
+  List<Map<String, dynamic>> cacChuDe = [];
 
   bool dangTai = false;
   String? loi;
@@ -70,7 +81,13 @@ class BangXepHangViewModel extends ChangeNotifier {
     notifyListeners();
     try {
       final results = await Future.wait([
-        _api.get('leaderboard'),
+        _api.get(
+          'leaderboard',
+          query: <String, String>{
+            if (ky != 'all') 'period': ky,
+            if (locTopicId != null) 'topicId': locTopicId!,
+          },
+        ),
         _api.get('friends'),
         _api.get('me'),
       ]);
@@ -86,6 +103,7 @@ class BangXepHangViewModel extends ChangeNotifier {
       diemCuaToi = me['rankScore'] as int?;
       rankCuaToi = me['animalRank'] as String?;
       _kiemTraLenRank();
+      _taiCacChuDe();
     } on ApiException catch (e) {
       loi = e.message;
     } catch (_) {
@@ -105,6 +123,52 @@ class BangXepHangViewModel extends ChangeNotifier {
 
   /// Tải lại sau mỗi hoạt động (nộp bài, đấu xong) để cập nhật điểm mới.
   Future<void> lamMoi() => load();
+
+  Future<void> _taiCacChuDe() async {
+    try {
+      final mine = await _api.get('topics/mine');
+      final pub = await _api.get('topics/public', query: {'limit': '50'});
+      final gop = <String, Map<String, dynamic>>{};
+      if (mine is List) {
+        for (final t in mine) {
+          final m = Map<String, dynamic>.from(t as Map);
+          final id = m['id'] as String?;
+          if (id != null) gop[id] = {'id': id, 'name': m['name']};
+        }
+      }
+      if (pub is Map) {
+        final items = pub['items'];
+        if (items is List) {
+          for (final t in items) {
+            final m = Map<String, dynamic>.from(t as Map);
+            final id = m['id'] as String?;
+            if (id != null) {
+              gop.putIfAbsent(id, () => {'id': id, 'name': m['name']});
+            }
+          }
+        }
+      }
+      cacChuDe = gop.values.toList();
+      notifyListeners();
+    } catch (_) {
+      // Không tải được danh sách chủ đề: bộ lọc chủ đề để trống,
+      // bảng xếp hạng vẫn dùng được.
+    }
+  }
+
+  /// Đổi kỳ lọc (mọi lúc / tuần này / tháng này) rồi tải lại.
+  Future<void> doiKy(String kyMoi) async {
+    if (ky == kyMoi) return;
+    ky = kyMoi;
+    await load();
+  }
+
+  /// Đổi chủ đề lọc (null = tất cả chủ đề) rồi tải lại.
+  Future<void> doiChuDe(String? topicId) async {
+    if (locTopicId == topicId) return;
+    locTopicId = topicId;
+    await load();
+  }
 
   void xacNhanDaXemLenRank() {
     lenRankMoi = null;

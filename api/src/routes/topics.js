@@ -51,6 +51,33 @@ router.get('/topics/mine', async (req, res, next) => {
   } catch (e) { next(e); }
 });
 
+router.post('/topics/:id/favorite', async (req, res, next) => {
+  try {
+    if (!(await repo.get('topics', req.params.id))) throw new ApiError(404, 'NOT_FOUND', 'Không tìm thấy chủ đề');
+    await repo.put('topicFavorites', `${req.user.uid}:${req.params.id}`, { userId: req.user.uid, topicId: req.params.id, createdAt: nowISO() });
+    ok(res, null, 'Đã thêm chủ đề vào yêu thích');
+  } catch (e) { next(e); }
+});
+
+router.delete('/topics/:id/favorite', async (req, res, next) => {
+  try {
+    await repo.del('topicFavorites', `${req.user.uid}:${req.params.id}`);
+    ok(res, null, 'Đã bỏ yêu thích chủ đề');
+  } catch (e) { next(e); }
+});
+
+router.get('/favorite-topics', async (req, res, next) => {
+  try {
+    const favs = (await repo.all('topicFavorites')).filter((f) => f.userId === req.user.uid);
+    const list = [];
+    for (const f of favs) {
+      const t = await repo.get('topics', f.topicId);
+      if (t) list.push(await topicView(t, req.user.uid));
+    }
+    ok(res, list);
+  } catch (e) { next(e); }
+});
+
 router.post('/topics', async (req, res, next) => {
   try {
     const { name, description, visibility } = req.body || {};

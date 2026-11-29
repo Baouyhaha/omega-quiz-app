@@ -4,6 +4,7 @@
 // Goi qua ApiClient dung chung (token theo phien dang nhap, co
 // timeout va tu lam moi token) — da bo token qua constructor 29/11.
 import '../models/favorite.dart';
+import '../models/topic.dart';
 import 'api_client.dart';
 
 class FavoriteService {
@@ -31,6 +32,31 @@ class FavoriteService {
       return false;
     }
     await _api.post('exams/${fav.examId}/favorite');
+    return true;
+  }
+
+  // --- Yêu thích CHỦ ĐỀ (mục 29 barem: yêu thích cả chủ đề lẫn bộ đề) ---
+
+  Future<List<Topic>> getFavoriteTopics() async {
+    final data = await _api.get('favorite-topics');
+    return (data as List)
+        .map((e) => Topic.fromJson(e as Map<String, dynamic>))
+        .toList();
+  }
+
+  Future<bool> isFavoriteTopic(String topicId) async {
+    final favs = await getFavoriteTopics();
+    return favs.any((t) => t.id == topicId);
+  }
+
+  // Tra ve trang thai SAU khi bam: true = dang yeu thich, false = da bo.
+  Future<bool> toggleFavoriteTopic(String topicId) async {
+    final dangCo = await isFavoriteTopic(topicId);
+    if (dangCo) {
+      await _api.delete('topics/$topicId/favorite');
+      return false;
+    }
+    await _api.post('topics/$topicId/favorite');
     return true;
   }
 }

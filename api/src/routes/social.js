@@ -443,10 +443,44 @@ router.get('/contests/:id/results', async (req, res, next) => {
 // ---------- Xep hang + thong ke chu de ----------
 router.get('/leaderboard', async (req, res, next) => {
   try {
-    const list = (await repo.all('users'))
-      .filter((u) => u.role === 'USER')
+    const { period, topicId } = req.query || {};
+    if (!period && !topicId) {
+      const list = (await repo.all('users'))
+        .filter((u) => u.role === 'USER')
+        .sort((a, b) => b.rankScore - a.rankScore)
+        .map((u, i) => ({ rank: i + 1, uid: u.uid, name: u.name, rankScore: u.rankScore, animalRank: animalRank(u.rankScore) }));
+      return ok(res, list);
+    }
+    // Bang loc (muc 30 barem): diem cua ky/chu de = tong diem cac luot
+    // lam bai (thang 10, da gom thuong toc do trong attempt.score)
+    // thuoc ky/chu de da chon. Cua so ky tinh theo gio Viet Nam (UTC+7):
+    // tuan = tu Thu 2 tuan nay, thang = tu ngay 1 thang nay.
+    let from = null;
+    if (period === 'week' || period === 'month') {
+      const nowVN = new Date(Date.now() + 7 * 3600 * 1000);
+      if (period === 'week') {
+        const dow = (nowVN.getUTCDay() + 6) % 7;
+        from = Date.UTC(nowVN.getUTCFullYear(), nowVN.getUTCMonth(), nowVN.getUTCDate() - dow) - 7 * 3600 * 1000;
+      } else {
+        from = Date.UTC(nowVN.getUTCFullYear(), nowVN.getUTCMonth(), 1) - 7 * 3600 * 1000;
+      }
+    }
+    const users = new Map((await repo.all('users')).map((u) => [u.uid, u]));
+    const diem = new Map();
+    for (const a of await repo.all('attempts')) {
+      if (a.status === 'IN_PROGRESS' || a.score == null) continue;
+      if (topicId && a.topicId !== topicId) continue;
+      if (from != null && (!a.submittedAt || new Date(a.submittedAt).getTime() < from)) continue;
+      diem.set(a.userId, (diem.get(a.userId) || 0) + a.score);
+    }
+    const list = [...diem.entries()]
+      .filter(([uid]) => users.get(uid) && users.get(uid).role === 'USER')
+      .map(([uid, tong]) => {
+        const u = users.get(uid);
+        return { uid, name: u.name, rankScore: Math.round(tong * 10) / 10, animalRank: animalRank(u.rankScore) };
+      })
       .sort((a, b) => b.rankScore - a.rankScore)
-      .map((u, i) => ({ rank: i + 1, uid: u.uid, name: u.name, rankScore: u.rankScore, animalRank: animalRank(u.rankScore) }));
+      .map((e, i) => ({ rank: i + 1, ...e }));
     ok(res, list);
   } catch (e) { next(e); }
 });

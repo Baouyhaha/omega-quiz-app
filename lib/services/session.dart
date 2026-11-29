@@ -51,6 +51,16 @@ class Session {
     await prefs.setString('session_token', tokenMoi);
   }
 
+  /// Cập nhật hồ sơ sau khi sửa thông tin (PATCH /me) — giữ nguyên
+  /// token, chỉ thay hồ sơ trong bộ nhớ và bản đã lưu trong máy.
+  static Future<void> capNhatHoSo(Map<String, dynamic> profile) async {
+    _profile = profile;
+    if (_token != null) {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('session_profile', jsonEncode(profile));
+    }
+  }
+
   /// Vào chế độ kiểm thử bằng token dev (chỉ trong phiên chạy này,
   /// không lưu xuống máy để không lẫn với phiên đăng nhập thật).
   static void useDevToken(String uid) {

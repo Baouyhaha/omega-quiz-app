@@ -1,7 +1,8 @@
-// Màn Bộ đề yêu thích (T42): danh sách các bộ đề đã bấm
-// trái tim ở MH-06/MH-08. Trước đây chỉ có nút ghim yêu
-// thích + API, không có màn nào liệt kê nên ghim xong
-// không xem lại được. Vào từ MH-03 Hồ sơ.
+// Màn Yêu thích (T42): danh sách bộ đề đã bấm trái tim ở
+// MH-06/MH-08 và chủ đề đã bấm trái tim ở MH-06 (mục 29
+// barem: yêu thích theo cả chủ đề và bộ đề). Trước đây chỉ
+// có nút ghim yêu thích + API, không có màn nào liệt kê nên
+// ghim xong không xem lại được. Vào từ MH-03 Hồ sơ.
 // Dữ liệu thật: GET favorites qua FavoriteService; bấm vào
 // 1 bộ đề thì tải bản đầy đủ (GET exams/{id} + topics/{id})
 // rồi mở MH-08 như từ MH-06.
@@ -12,6 +13,7 @@ import '../models/favorite.dart';
 import '../models/topic.dart';
 import '../services/api_client.dart';
 import '../services/favorite_service.dart';
+import 'mh06_chi_tiet_chu_de_screen.dart';
 import 'mh08_chi_tiet_bo_de_screen.dart';
 
 class YeuThichScreen extends StatefulWidget {
@@ -24,6 +26,7 @@ class YeuThichScreen extends StatefulWidget {
 class _YeuThichScreenState extends State<YeuThichScreen> {
   final _service = FavoriteService();
   List<FavoriteExam> _ds = [];
+  List<Topic> _chuDe = [];
   Map<String, int> _done = {};
   bool _dangTai = true;
   String? _loi;
@@ -42,6 +45,12 @@ class _YeuThichScreenState extends State<YeuThichScreen> {
     });
     try {
       final ds = await _service.getFavorites();
+      List<Topic> chuDe = [];
+      try {
+        chuDe = await _service.getFavoriteTopics();
+      } catch (_) {
+        // Không tải được chủ đề yêu thích: vẫn hiện bộ đề.
+      }
       // Số lượt đã làm từng bộ đề (để MH-08 hiện đúng số
       // lượt còn lại) — đếm từ attempts/mine như MH-06.
       final done = <String, int>{};
@@ -61,6 +70,7 @@ class _YeuThichScreenState extends State<YeuThichScreen> {
       if (!mounted) return;
       setState(() {
         _ds = ds;
+        _chuDe = chuDe;
         _done = done;
         _dangTai = false;
       });
@@ -121,10 +131,32 @@ class _YeuThichScreenState extends State<YeuThichScreen> {
     }
   }
 
+  Future<void> _moChuDe(Topic t) async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => Mh06ChiTietChuDeScreen(topic: t),
+      ),
+    );
+    _tai();
+  }
+
+  Future<void> _boYeuThichChuDe(Topic t) async {
+    try {
+      await ApiClient().delete('topics/${t.id}/favorite');
+      if (!mounted) return;
+      setState(() => _chuDe = _chuDe.where((e) => e.id != t.id).toList());
+    } on ApiException catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(e.message)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Bộ đề yêu thích')),
+      appBar: AppBar(title: const Text('Yêu thích')),
       body: _than(),
     );
   }
@@ -148,7 +180,7 @@ class _YeuThichScreenState extends State<YeuThichScreen> {
         ),
       );
     }
-    if (_ds.isEmpty) {
+    if (_ds.isEmpty && _chuDe.isEmpty) {
       return RefreshIndicator(
         onRefresh: _tai,
         child: ListView(
@@ -157,8 +189,8 @@ class _YeuThichScreenState extends State<YeuThichScreen> {
             SizedBox(height: 120),
             Center(
               child: Text(
-                'Chưa có bộ đề yêu thích nào.\n'
-                'Bấm trái tim ở một bộ đề để lưu vào đây.',
+                'Chưa có mục yêu thích nào.\n'
+                'Bấm trái tim ở một bộ đề hoặc chủ đề để lưu vào đây.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: kTextSecondary),
               ),
@@ -169,39 +201,74 @@ class _YeuThichScreenState extends State<YeuThichScreen> {
     }
     return RefreshIndicator(
       onRefresh: _tai,
-      child: ListView.builder(
+      child: ListView(
         padding: const EdgeInsets.all(16),
-        itemCount: _ds.length,
-        itemBuilder: (context, i) {
-          final fav = _ds[i];
-          return Card(
-            margin: const EdgeInsets.only(bottom: 10),
-            child: ListTile(
-              title: Text(fav.examTitle,
-                  style: const TextStyle(fontWeight: FontWeight.w800)),
-              subtitle: Text('${fav.topicName} · ${fav.questionCount} câu '
-                  '· ${fav.durationMinutes} phút'),
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (_dangMoId == fav.examId)
-                    const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    ),
-                  IconButton(
+        children: [
+          if (_chuDe.isNotEmpty) ...[
+            const Text('Chủ đề yêu thích',
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: kTextPrimary)),
+            const SizedBox(height: 8),
+            ..._chuDe.map(
+              (t) => Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  title: Text(t.name,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle:
+                      Text('${t.examCount} bộ đề · ${t.questionCount} câu hỏi'),
+                  trailing: IconButton(
                     icon: const Icon(Icons.favorite,
                         color: Color(0xFFE53935)),
                     tooltip: 'Bỏ yêu thích',
-                    onPressed: () => _boYeuThich(fav),
+                    onPressed: () => _boYeuThichChuDe(t),
                   ),
-                ],
+                  onTap: () => _moChuDe(t),
+                ),
               ),
-              onTap: () => _moBoDe(fav),
             ),
-          );
-        },
+            const SizedBox(height: 8),
+          ],
+          if (_ds.isNotEmpty) ...[
+            const Text('Bộ đề yêu thích',
+                style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: kTextPrimary)),
+            const SizedBox(height: 8),
+            ..._ds.map(
+              (fav) => Card(
+                margin: const EdgeInsets.only(bottom: 10),
+                child: ListTile(
+                  title: Text(fav.examTitle,
+                      style: const TextStyle(fontWeight: FontWeight.w800)),
+                  subtitle: Text('${fav.topicName} · ${fav.questionCount} câu '
+                      '· ${fav.durationMinutes} phút'),
+                  trailing: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (_dangMoId == fav.examId)
+                        const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        ),
+                      IconButton(
+                        icon: const Icon(Icons.favorite,
+                            color: Color(0xFFE53935)),
+                        tooltip: 'Bỏ yêu thích',
+                        onPressed: () => _boYeuThich(fav),
+                      ),
+                    ],
+                  ),
+                  onTap: () => _moBoDe(fav),
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

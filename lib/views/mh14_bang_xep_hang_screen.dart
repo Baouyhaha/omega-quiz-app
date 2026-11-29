@@ -5,8 +5,8 @@
 /// Thanh dưới do shell (khung điều hướng) cấp — màn này không tự gắn nav.
 /// Chức năng thật: T29 nối API leaderboard (BangXepHangViewModel) — 2 phạm
 ///   vi Toàn hệ thống / Bạn bè, thẻ rank của tôi + thanh "còn X điểm lên
-///   rank sau", dialog chúc mừng khi lên rank. Lọc tuần/tháng/chủ đề chờ
-///   API (đã hỏi Uy), chưa vẽ chip giả cho phần đó.
+///   rank sau", dialog chúc mừng khi lên rank. Lọc tuần/tháng/chủ đề
+///   đã nối API (leaderboard?period=week|month&topicId=) — mục 30 barem.
 /// Avatar rank dùng icon con vật thống nhất của nhóm (assets/icons qua
 ///   iconRank trong rank_helper) — thay avatar chữ cái cũ.
 import 'package:flutter/material.dart';
@@ -105,6 +105,56 @@ class _Mh14NoiDungState extends State<_Mh14NoiDung> {
                       },
                     ),
                   ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: Row(
+                  children: [
+                    _ChipLoc(
+                      label: 'Mọi lúc',
+                      selected: vm.ky == 'all',
+                      onSelected: (_) => vm.doiKy('all'),
+                    ),
+                    const SizedBox(width: 8),
+                    _ChipLoc(
+                      label: 'Tuần này',
+                      selected: vm.ky == 'week',
+                      onSelected: (_) => vm.doiKy('week'),
+                    ),
+                    const SizedBox(width: 8),
+                    _ChipLoc(
+                      label: 'Tháng này',
+                      selected: vm.ky == 'month',
+                      onSelected: (_) => vm.doiKy('month'),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+                child: DropdownButtonFormField<String?>(
+                  value: vm.locTopicId,
+                  isExpanded: true,
+                  decoration: const InputDecoration(
+                    labelText: 'Lọc theo chủ đề',
+                    border: OutlineInputBorder(),
+                    contentPadding:
+                        EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  ),
+                  items: [
+                    const DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text('Tất cả chủ đề'),
+                    ),
+                    ...vm.cacChuDe.map(
+                      (t) => DropdownMenuItem<String?>(
+                        value: t['id'] as String,
+                        child: Text(t['name'] as String? ?? ''),
+                      ),
+                    ),
+                  ],
+                  onChanged: (v) => vm.doiChuDe(v),
                 ),
               ),
               const Expanded(child: _BangXepHang()),

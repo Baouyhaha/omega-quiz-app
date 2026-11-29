@@ -32,6 +32,7 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
   late final TopicService _service;
   late final FavoriteService _favService;
   Set<String> _favs = {};
+  bool _topicFav = false;
   // Số đợt thi khung giờ đang mở của chủ đề (huy hiệu tròn
   // trên nút Đợt thi khung giờ).
   int _soDotDangMo = 0;
@@ -109,11 +110,19 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
       final list = await _service.getExams(_topic.id);
       final done = await _service.getDoneAttempts();
       final favs = await _favService.getFavorites();
+      bool topicFav = _topicFav;
+      try {
+        final tfavs = await _favService.getFavoriteTopics();
+        topicFav = tfavs.any((t) => t.id == _topic.id);
+      } catch (_) {
+        // Không tải được trạng thái yêu thích chủ đề: giữ nguyên.
+      }
       if (!mounted) return;
       setState(() {
         _exams = list;
         _done = done;
         _favs = favs.map((e) => e.examId).toSet();
+        _topicFav = topicFav;
         _loadingExams = false;
       });
     } catch (e) {
@@ -122,6 +131,22 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
         _examsError = e.toString().replaceFirst('Exception: ', '');
         _loadingExams = false;
       });
+    }
+  }
+
+  Future<void> _toggleTopicFav() async {
+    final truoc = _topicFav;
+    setState(() => _topicFav = !truoc);
+    try {
+      final sau = await _favService.toggleFavoriteTopic(_topic.id);
+      if (!mounted) return;
+      setState(() => _topicFav = sau);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _topicFav = truoc);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(e.toString().replaceFirst('Exception: ', ''))),
+      );
     }
   }
 
@@ -379,6 +404,14 @@ class _Mh06ChiTietChuDeScreenState extends State<Mh06ChiTietChuDeScreen> {
           ),
         ),
         actions: [
+          IconButton(
+            icon: Icon(_topicFav ? Icons.favorite : Icons.favorite_border),
+            color: _topicFav
+                ? const Color(0xFFE53935)
+                : const Color(0xFF1D1B2E),
+            tooltip: 'Yêu thích chủ đề',
+            onPressed: _toggleTopicFav,
+          ),
           if (_topic.isOwner && !readOnly)
             IconButton(
               icon: const Icon(Icons.edit_outlined),

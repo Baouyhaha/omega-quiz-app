@@ -219,9 +219,12 @@ router.get('/attempts/mine', async (req, res, next) => {
     const list = [];
     for (const a of mine) {
       const exam = a.examId ? await repo.get('exams', a.examId) : null;
+      const topicId = a.topicId || (exam ? exam.topicId : null);
+      const topic = topicId ? await repo.get('topics', topicId) : null;
       list.push({
         id: a.id, examId: a.examId, contestId: a.contestId, battleId: a.battleId,
         examTitle: exam ? exam.title : null,
+        topicId, topicName: topic ? topic.name : null,
         status: a.status, score: a.score, correctCount: a.correctCount,
         totalQuestions: a.questionIds.length, percent: a.percent,
         durationSeconds: a.durationSeconds, submittedAt: a.submittedAt || null,

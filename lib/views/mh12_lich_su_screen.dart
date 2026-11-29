@@ -23,6 +23,7 @@ class Mh12LichSuScreen extends StatefulWidget {
 class _Mh12LichSuScreenState extends State<Mh12LichSuScreen> {
   late final StudyService _service;
   List<AttemptHistory> _history = [];
+  String? _locTopicId;
   bool _loading = true;
   String? _error;
 
@@ -52,6 +53,52 @@ class _Mh12LichSuScreenState extends State<Mh12LichSuScreen> {
         _error = e.toString().replaceFirst('Exception: ', '');
       });
     }
+  }
+
+  /// Các chủ đề có mặt trong lịch sử — nguồn cho bộ lọc theo
+  /// chủ đề (mục 25 barem). API attempts/mine đã trả topicId +
+  /// topicName cho từng lượt làm.
+  Map<String, String> get _cacChuDe {
+    final m = <String, String>{};
+    for (final h in _history) {
+      final id = h.topicId;
+      final ten = h.topicName;
+      if (id != null && ten != null && ten.isNotEmpty) m[id] = ten;
+    }
+    return m;
+  }
+
+  List<AttemptHistory> get _daLoc => _locTopicId == null
+      ? _history
+      : _history.where((h) => h.topicId == _locTopicId).toList();
+
+  Widget _hangLocChuDe() {
+    final cac = _cacChuDe;
+    return SizedBox(
+      height: 40,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        children: [
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ChoiceChip(
+              label: const Text('Tất cả chủ đề'),
+              selected: _locTopicId == null,
+              onSelected: (_) => setState(() => _locTopicId = null),
+            ),
+          ),
+          for (final e in cac.entries)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: ChoiceChip(
+                label: Text(e.value),
+                selected: _locTopicId == e.key,
+                onSelected: (_) => setState(() => _locTopicId = e.key),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   void _openWrongReview() {
@@ -280,8 +327,23 @@ class _Mh12LichSuScreenState extends State<Mh12LichSuScreen> {
             ),
           ),
         ),
+        if (_cacChuDe.isNotEmpty) ...[
+          const SizedBox(height: 12),
+          _hangLocChuDe(),
+        ],
         const SizedBox(height: 12),
-        ..._history.map(_historyRow),
+        if (_daLoc.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 24),
+            child: Center(
+              child: Text(
+                'Chưa có lượt làm nào thuộc chủ đề này.',
+                style: TextStyle(color: kTextSecondary),
+              ),
+            ),
+          )
+        else
+          ..._daLoc.map(_historyRow),
       ],
     );
   }

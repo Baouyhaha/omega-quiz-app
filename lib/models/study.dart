@@ -87,6 +87,8 @@ class AttemptHistory {
   final String id;
   final String? examId;
   final String? examTitle;
+  final String? topicId;
+  final String? topicName;
   final double? score;
   final int? correctCount;
   final int totalQuestions;
@@ -98,6 +100,8 @@ class AttemptHistory {
     required this.id,
     this.examId,
     this.examTitle,
+    this.topicId,
+    this.topicName,
     this.score,
     this.correctCount,
     this.totalQuestions = 0,
@@ -111,6 +115,8 @@ class AttemptHistory {
       id: json['id'] as String? ?? '',
       examId: json['examId'] as String?,
       examTitle: json['examTitle'] as String?,
+      topicId: json['topicId'] as String?,
+      topicName: json['topicName'] as String?,
       score: (json['score'] as num?)?.toDouble(),
       correctCount: json['correctCount'] as int?,
       totalQuestions: json['totalQuestions'] as int? ?? 0,
