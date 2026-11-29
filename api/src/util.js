@@ -35,7 +35,14 @@ function animalRank(score) {
 }
 
 let seq = 1000;
-const newId = (prefix) => `${prefix}_${++seq}`;
+// Mã phải DUY NHẤT qua mọi lần khởi động lại API: trước đây bộ
+// đếm seq chạy lại từ 1000 mỗi lần restart, trong khi dữ liệu
+// Firestore còn nguyên — chủ đề tạo mới trùng mã với chủ đề cũ
+// đã xóa/không còn dùng, "thừa hưởng" luôn bộ đề và câu hỏi của
+// chủ đề cũ (vụ bộ đề "sa" tự xuất hiện). Nay mã gồm mốc thời
+// gian + seq trong tiến trình + số ngẫu nhiên, không lặp lại.
+const newId = (prefix) =>
+  `${prefix}_${Date.now().toString(36)}${(++seq).toString(36)}${Math.floor(Math.random() * 1679616).toString(36)}`;
 const nowISO = () => new Date().toISOString();
 const roomCode = () =>
   Array.from({ length: 6 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
