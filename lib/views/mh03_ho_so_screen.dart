@@ -16,10 +16,13 @@ import '../utils/rank_helper.dart';
 //         chỉ hiện khi tài khoản là Admin, luồng L9 đã chốt 24/11),
 //         MH-01 (đăng xuất)
 // Bố cục: dựng theo mockup Figma MH-03-ho-so (avatar tròn giữa màn,
-//         thẻ hạng có thanh tiến trình, 3 chỉ số, hàng trạng thái gói,
+//         thẻ hạng có thanh tiến trình, 4 chỉ số, hàng trạng thái gói,
 //         mục Cài đặt có hàng ASMR để mờ kèm nhãn "Sắp có")
 // Dữ liệu thật: GET /me (tên, email, hạng, điểm TB, lượt làm,
-//         trận thắng) + GET /me/subscription (gói + số ngày còn lại)
+//         trận thắng, số bạn bè) + GET /me/subscription (gói + số
+//         ngày còn lại). Số bạn bè lấy từ field friendCount của /me
+//         (API đếm các friendship ACCEPTED — cùng nguồn với GET
+//         friends, bổ sung 29/11 theo checklist T26 của Thịnh).
 // Chức năng thật nối ở: T14 (hồ sơ + đăng xuất), T29 (điểm xếp
 //         hạng), UC02 (gói)
 // ============================================================
@@ -155,6 +158,7 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
     final diemTB = (me['averagePercent'] as num?)?.toDouble();
     final luotLam = (me['attemptCount'] as num?)?.toInt() ?? 0;
     final tranThang = (me['battleWins'] as num?)?.toInt() ?? 0;
+    final soBanBe = (me['friendCount'] as num?)?.toInt() ?? 0;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Hồ sơ')),
@@ -260,6 +264,7 @@ class _Mh03HoSoScreenState extends State<Mh03HoSoScreen> {
                       'Điểm TB'),
                   _ChiSo('$luotLam', 'Lượt làm'),
                   _ChiSo('$tranThang', 'Trận thắng'),
+                  _ChiSo('$soBanBe', 'Bạn bè'),
                 ],
               ),
             ),
